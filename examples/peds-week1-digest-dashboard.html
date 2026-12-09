@@ -1,0 +1,1053 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Peds Digest Dashboard — Week 1</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --surface:#ffffff; --surface2:#efede6; --ink:#1c2420; --muted:#5c6a63;
+    --line:#ddd8cc; --teal:#0f5c4f; --teal-soft:#e3efe9; --amber:#b45309; --amber-soft:#fdf0dd;
+    --red:#9f2d20; --red-soft:#fbe9e6; --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#121613; --surface:#1b211e; --surface2:#232a26; --ink:#e8ebe7; --muted:#9fb0a5;
+      --line:#333d37; --teal:#5ec2ab; --teal-soft:#1d2f2a; --amber:#e8a34d; --amber-soft:#33250f;
+      --red:#f0927f; --red-soft:#34201c; }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-sans-system,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+  .wrap{max-width:880px;margin:0 auto;padding:20px 16px 64px}
+  header h1{font-family:Georgia,"Times New Roman",serif;font-size:1.85rem;line-height:1.15;margin:0 0 6px;font-weight:700;letter-spacing:-.01em}
+  header p.lede{margin:0;color:var(--muted);font-size:.98rem;max-width:64ch}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+  .chip{font-size:.78rem;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);color:var(--ink)}
+  .chip b{color:var(--teal)}
+  .toolbar{position:sticky;top:0;z-index:6;background:var(--bg);padding:14px 0 10px}
+  .search{width:100%;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1rem}
+  .search:focus{outline:2px solid var(--teal);outline-offset:1px}
+  .filters{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;align-items:center}
+  .fbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:.85rem;font-weight:600;cursor:pointer}
+  .fbtn[aria-pressed="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
+  @media (prefers-color-scheme: dark){ .fbtn[aria-pressed="true"]{color:#0e1714} }
+  .days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:12px}
+  @media (max-width:640px){ .days{grid-template-columns:repeat(4,1fr)} }
+  .dbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 4px;font-size:.8rem;font-weight:700;cursor:pointer;text-align:center;line-height:1.25}
+  .dbtn small{display:block;font-weight:600;color:var(--muted);font-size:.7rem}
+  .dbtn .dprog{display:block;font-weight:600;color:var(--teal);font-size:.7rem;margin-top:2px}
+  .dbtn[aria-pressed="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .dbtn[aria-pressed="true"] small,.dbtn[aria-pressed="true"] .dprog{color:inherit;opacity:.85}
+  .progress{font-size:.85rem;color:var(--muted);margin-top:10px}
+  .progress b{color:var(--ink)}
+  .pbar{height:6px;background:var(--surface2);border-radius:99px;margin-top:6px;overflow:hidden}
+  .pbar i{display:block;height:100%;background:var(--teal);width:0;transition:width .25s}
+  .dayhead{margin-top:26px}
+  .dayhead h2{font-family:Georgia,serif;font-size:1.3rem;margin:0 0 4px}
+  .dayhead p{margin:0 0 12px;color:var(--muted);font-size:.92rem;max-width:66ch}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
+  .card-head{width:100%;text-align:left;background:none;border:0;cursor:pointer;padding:16px 18px;display:flex;gap:14px;align-items:flex-start;color:var(--ink);font:inherit}
+  .num{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--teal-soft);color:var(--teal);font-weight:800;font-size:.85rem;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .card-head .tt{flex:1;min-width:0}
+  .card-head h3{margin:0;font-size:1.02rem;line-height:1.3}
+  .card-head .hook{margin:3px 0 0;color:var(--muted);font-size:.9rem}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .tag{font-size:.7rem;font-weight:700;letter-spacing:.02em;padding:3px 8px;border-radius:999px;background:var(--surface2);color:var(--muted)}
+  .tag.star{background:var(--amber-soft);color:var(--amber)}
+  .tag.worked{background:var(--teal-soft);color:var(--teal)}
+  .chev{flex:0 0 auto;font-size:1.1rem;color:var(--muted);transition:transform .18s;margin-top:3px}
+  .card.open .chev{transform:rotate(180deg)}
+  .card-body{display:none;padding:0 18px 18px 62px}
+  @media (max-width:560px){ .card-body{padding-left:18px} }
+  .card.open .card-body{display:block}
+  .block{margin-top:14px}
+  .block h4{margin:0 0 6px;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--teal)}
+  .block ul{margin:0;padding-left:18px}
+  .block li{margin:4px 0;font-size:.94rem}
+  .first{background:var(--teal-soft);border-radius:10px;padding:10px 12px;font-size:.94rem;margin-top:14px}
+  .traps{background:var(--red-soft);border-radius:10px;padding:10px 12px;margin-top:10px}
+  .traps h4{color:var(--red)}
+  .check{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+  .check .qnum{font-size:.75rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .check p.stem{margin:6px 0 4px;font-size:.95rem}
+  .check p.lead{margin:0 0 10px;font-size:.95rem;font-weight:600}
+  .opt{display:block;width:100%;text-align:left;background:var(--surface2);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:10px 12px;margin:6px 0;font-size:.93rem;cursor:pointer;font:inherit}
+  .opt:hover{border-color:var(--teal)}
+  .opt.right{border-color:var(--teal);background:var(--teal-soft);font-weight:700}
+  .opt.wrong{border-color:var(--red);background:var(--red-soft)}
+  .opt:disabled{cursor:default;opacity:.92}
+  .why{display:none;margin-top:10px;font-size:.93rem;background:var(--surface2);border-radius:10px;padding:12px 14px}
+  .why.show{display:block}
+  .verdict{font-weight:800}
+  .verdict.ok{color:var(--teal)} .verdict.no{color:var(--red)}
+  .angles{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+  .angles h5{margin:0 0 4px;font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--amber)}
+  .angles ul{margin:0;padding-left:18px}
+  .angles li{margin:3px 0}
+  .empty{display:none;text-align:center;color:var(--muted);padding:28px 10px;font-size:.95rem}
+  footer{margin-top:36px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:14px}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;scroll-behavior:auto !important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Peds Digests — Week 1</h1>
+    <p class="lede">Clinical skills plus learning to read pediatric data. Seven days, five cards a day — work one day at a time, or search across the whole week. Self-check progress resets when you reload; your Study Dashboard stays the coverage record.</p>
+    <div class="meta">
+      <span class="chip">Week 1 · <b>Oct 26 – Nov 1</b></span>
+      <span class="chip"><b>35</b> cards · <b>70</b> self-checks</span>
+      <span class="chip"><b>33</b> objectives covered</span>
+      <span class="chip">Shelf · <b>Sat Dec 5</b></span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <input class="search" id="search" type="search" placeholder="Search all 35 cards — try “Tanner”, “dehydration”, “CBC”…" aria-label="Search cards" />
+    <div class="filters">
+      <button class="fbtn" id="starBtn" aria-pressed="false">★ High-yield only</button>
+      <button class="fbtn" id="expandBtn">Expand all in this day</button>
+      <button class="fbtn" id="collapseBtn">Collapse all</button>
+    </div>
+    <div class="days" id="days" role="group" aria-label="Choose a day"></div>
+    <div class="progress" id="progress"></div>
+    <div class="pbar" aria-hidden="true"><i id="pfill"></i></div>
+  </div>
+
+  <div id="deck"></div>
+  <div class="empty" id="empty">No cards match. Clear the search or the high-yield filter to see the full day.</div>
+
+  <footer>Sources for thresholds and schedules: COMSEP pediatrics clerkship curriculum objectives, AAP / Bright Futures health supervision, CDC immunization schedule, and standard pediatric references for age-specific vital signs and laboratory ranges. Doses are teaching examples — always verify against a current formulary and the child's actual weight before ordering.</footer>
+</div>
+
+<script>
+var LETTERS = ["A","B","C","D","E"];
+var DAYS = [
+  { n:1, date:"Mon Oct 26", title:"Day 1 — History, examination & the newborn exam", desc:"How a pediatric history is built, how to interview child and caregiver together, how the exam changes with age, what normal vitals actually are at each age, and the newborn exam maneuvers that change management." },
+  { n:2, date:"Tue Oct 27", title:"Day 2 — ENT, hydration, the sick child & growth", desc:"Ears and throat in a toddler, grading dehydration, spotting the acutely ill child before the numbers crash, and plotting growth on the right chart." },
+  { n:3, date:"Wed Oct 28", title:"Day 3 — Milestones, screening, puberty & presenting", desc:"What a child should do by when, screening versus surveillance, the red flags that are never watched, Tanner staging, and how to present a child on rounds." },
+  { n:4, date:"Thu Oct 29", title:"Day 4 — Notes, teach-back, HEADSS, handoffs & vaccines", desc:"The documentation and communication core: notes with weight-based doses, teach-back, the adolescent HEADSS interview, structured handoffs, and talking with a vaccine-hesitant caregiver." },
+  { n:5, date:"Fri Oct 30", title:"Day 5 — Consent, abuse, surrogates & the medical home", desc:"Permission versus assent, when a minor can consent alone, recognizing and reporting abuse, who decides when families disagree, and coordinating care for complex children." },
+  { n:6, date:"Sat Oct 31", title:"Day 6 — Disparities & reading the data I", desc:"How social determinants change the plan, then the first data set: CBC, electrolytes and blood gas, urinalysis, and the chest film — all against age-specific norms." },
+  { n:7, date:"Sun Nov 1", title:"Day 7 — Reading the data II & applied practice", desc:"The skeletal survey, weight-based and body-surface-area dosing, then two fully worked examples: real dosing calculations and a growth chart plotted and interpreted end to end." }
+];
+
+var TOPICS = [
+/* ================= DAY 1 ================= */
+{ day:1, title:"The pediatric history — eight parts, adapted to age",
+  hook:"Birth, feeding, immunizations, milestones — the parts adults don't have are where peds diagnoses hide.",
+  tags:["Section 01 · History & exam"], star:true,
+  framework:["<b>Core set:</b> birth history, feeding history, immunizations, developmental milestones, past medical history, family history, social history, and review of systems — on top of the chief concern and HPI.","<b>Birth history matters by age:</b> gestational age, delivery, NICU course, maternal infections and exposures dominate in infancy; they fade but never fully leave (prematurity shapes lungs, eyes, development).","<b>Feeding history is a vital sign in infants:</b> what, how much, how often, weight trajectory — most failure to thrive is an intake story found here.","<b>Adapt source and depth to age:</b> caregiver-report in infancy, child + caregiver in school age, adolescent interviewed alone for sensitive domains."],
+  disc:"Fever threshold in a neonate: <b>≥38.0 °C (100.4 °F)</b> rectal · Immunization history changes the febrile-infant workup · A missing milestone history is a missing exam",
+  first:"Open with the concern, then deliberately collect the eight parts — ask about feeding and milestones even when the visit seems unrelated.",
+  traps:["Skipping birth history in a 3-year-old with wheeze — ex-preterm bronchopulmonary dysplasia changes the differential.","Taking the caregiver's history as the whole history in a verbal child or adolescent.","Forgetting immunization status in a febrile infant — it stratifies risk and changes testing."],
+  checks:[
+    { stem:"A 4-month-old girl is brought to the clinic for poor weight gain. She was born at 39 weeks after an uncomplicated pregnancy. Her mother reports she takes 2 ounces of formula every 4 hours and often falls asleep during feeds.",
+      lead:"Which of the following components of the history is most likely to establish the cause of this infant's poor weight gain?",
+      opts:["Family history of short stature","Detailed feeding history","Maternal medication history","Review of systems for fever","Travel history"],
+      ans:1,
+      why:"Inadequate intake is the most common cause of poor weight gain in infancy, and only a <b>detailed feeding history</b> — volume, frequency, preparation, feeding behavior — exposes it; 2 ounces every 4 hours is well below expected intake. Family history of short stature addresses height, not acute poor weight gain. Maternal medications and travel are low-yield without other clues, and fever would suggest increased demand or infection, which the vignette does not support.",
+      angles:["<b>Next step if intake is adequate:</b> move down the framework — malabsorption (stool history, celiac, CF), increased demand (cardiac, chronic lung disease), then inadequate utilization.","<b>Objective anchor:</b> plot the weight trajectory — crossing down two major percentile lines or weight-for-length below the 3rd percentile defines the severity."] },
+    { stem:"A 15-year-old boy comes to the clinic for a sports physical. His mother answers every question, including questions about mood, friends, and weekend activities. He has no chronic medical conditions.",
+      lead:"Which of the following is the most appropriate way to complete the history?",
+      opts:["Ask the mother to remain for the entire interview","Direct all remaining questions to the mother","Interview the adolescent alone for part of the visit","Postpone sensitive questions to a future visit","Use a written questionnaire in place of an interview"],
+      ans:2,
+      why:"Adolescents disclose sensitive history — substances, sexuality, mood, safety — only when interviewed <b>alone for part of the visit</b>, with confidentiality and its limits stated. Keeping the mother present throughout or directing questions to her suppresses disclosure. Postponing loses the screening opportunity, and a questionnaire supplements but does not replace the interview.",
+      angles:["<b>Confidentiality limits to state up front:</b> harm to self, harm to others, and abuse are disclosed to keep the adolescent safe.","<b>Framework:</b> structure the solo interview with HEADSS — home, education, activities, drugs, sexuality, suicide and mood."] }
+  ] },
+
+{ day:1, title:"The triadic interview — child, caregiver, and both",
+  hook:"Three sources, one visit. Who you ask — and when accounts conflict — is itself diagnostic information.",
+  tags:["Section 01 · History & exam"],
+  framework:["<b>Direct questions deliberately:</b> to the child (their experience, in their words), to the caregiver (timeline, observations, context), and to both together (interactions, disagreements, family function).","<b>Development sets the split:</b> preverbal child → caregiver-led with observed interaction; school-age child → child narrates, caregiver corrects and adds; adolescent → private segment is mandatory.","<b>Watch the interaction:</b> who answers for whom, eye contact, comfort, and control are examination findings, not small talk.","<b>Conflict between accounts is data:</b> note it neutrally, explore each version separately, and consider what explains the gap — development, fear, coaching, or an unsafe home."],
+  disc:"Red-flag conflicts: <b>changing histories</b>, history <b>inconsistent with the injury or developmental stage</b>, caregiver and child accounts that <b>diverge on mechanism</b>",
+  first:"Set the structure early: “I'll ask some questions of each of you, and some together” — then interview a verbal child directly before turning to the caregiver.",
+  traps:["Letting the caregiver answer every question directed at the child — you lose the child's voice and the interaction data.","Treating a conflicting history as a documentation nuisance instead of a finding to explore and, where injury is involved, a safeguarding signal.","Interviewing an adolescent only in front of a parent for sensitive topics."],
+  checks:[
+    { stem:"A 7-year-old girl is seen for recurrent abdominal pain. Her father reports she misses school twice a week and describes the pain as severe. When asked directly, the girl says the pain “goes away when I play” and that she likes school.",
+      lead:"Which of the following is the most appropriate next step in the interview?",
+      opts:["Accept the father's account as the primary history","Ask the father to leave and interview the girl alone about abuse","Document the discrepancy and explore each account further","Order an abdominal CT scan to resolve the discrepancy","Reassure both that the pain is functional and end the visit"],
+      ans:2,
+      why:"Divergent child and caregiver accounts are explored, not adjudicated on the spot: <b>document the discrepancy and explore each account further</b> — severity, timing, triggers, and each person's concerns. Accepting the father's account discards the child's report; an abuse-focused solo interview is disproportionate without other signals. CT does not resolve a history problem and irradiates a child for a low-risk presentation, and labeling the pain functional before exploring the gap is premature closure.",
+      angles:["<b>Functional pain pattern to test next:</b> periumbilical pain, normal growth, no red flags (weight loss, nocturnal pain, blood, fever) supports a functional diagnosis after exploration.","<b>School absence itself:</b> ask what happens on missed days — reinforcement at home can perpetuate functional symptoms."] },
+    { stem:"A 3-year-old boy is brought in after a fall from a couch yesterday. His mother says he cried briefly and has been limping since. His grandmother, who was present, says the fall was from a kitchen counter and that he did not cry. He has a swollen left thigh and no other injuries.",
+      lead:"Which of the following best describes the significance of the differing accounts?",
+      opts:["A normal variation in caregiver recall","Evidence that the injury is accidental","Findings that warrant further evaluation for nonaccidental trauma","Reason to discharge with reassurance","Support for the more detailed account"],
+      ans:2,
+      why:"<b>Changing and mutually inconsistent mechanism histories</b> — different heights, different responses — in a young child with a significant injury are classic safeguarding findings that warrant further evaluation for nonaccidental trauma. Recall variation does not explain a changed mechanism for a swollen thigh in a 3-year-old, and neither account being “more detailed” makes it true. Discharging with reassurance misses both the injury workup (a femoral injury at this age needs imaging) and the safety evaluation.",
+      angles:["<b>Workup move:</b> image the thigh; a femur fracture in a non-ambulatory or young child from a low-height fall prompts a skeletal survey and social work involvement.","<b>Legal duty:</b> reasonable suspicion of abuse triggers a mandatory report — proof is not required before reporting."] }
+  ] },
+
+{ day:1, title:"The age-appropriate physical examination",
+  hook:"Same exam, different choreography at every age: opportunistic in toddlers, head-to-toe in the cooperative, consent-led in teens.",
+  tags:["Section 01 · History & exam"], star:true,
+  framework:["<b>Modify technique, sequence, and approach</b> to developmental stage and cooperation — the exam is complete only if the child tolerates it.","<b>Infant:</b> examine on the caregiver's lap, heart and lungs first while quiet, ears and throat last; keep the child dressed in stages.","<b>Toddler:</b> opportunistic order — do what the moment allows, save invasive or distressing parts (ears, throat, hips) for last, use play and demonstration on a toy or caregiver.","<b>School-age:</b> systematic head-to-toe is usually tolerated; explain each step. <b>Adolescent:</b> privacy, draping, a chaperone for sensitive exams, and consent for each stage.","<b>Never restrain for a routine exam</b> when repositioning, distraction, or rescheduling a non-urgent element will work."],
+  disc:"Sequence rule: <b>quiet systems first</b> (heart, lungs, abdomen), <b>distressing last</b> (ears, throat, hips) · Sensitive exam in an adolescent: <b>chaperone + explicit consent</b>",
+  first:"Observe before touching: work of breathing, color, interaction, and hydration are assessed from the doorway in every age group.",
+  traps:["Starting with the ear exam in a toddler — you lose cooperation for everything after it.","Insisting on a rigid head-to-toe sequence in a distressed infant and recording uninterpretable heart and lung sounds.","Omitting the chaperone or draping for an adolescent sensitive examination."],
+  checks:[
+    { stem:"A 15-month-old boy is seen for a well-child visit. He clings to his mother and cries when approached. He is due for a full examination including otoscopy.",
+      lead:"Which of the following examination sequences is most appropriate?",
+      opts:["Ears and throat first, then heart and lungs","Heart and lungs while he is calm, ears and throat last","Complete the exam with the child restrained on the table","Defer the entire examination to the next visit","Sedate the child for the examination"],
+      ans:1,
+      why:"In a toddler, examine <b>quiet systems first</b> — heart and lungs while calm, ideally on the caregiver's lap — and save distressing elements (ears, throat) for last, when crying no longer ruins the rest of the exam. Leading with otoscopy destroys cooperation; restraint and sedation are disproportionate for a routine visit, and deferring the whole exam loses needed screening.",
+      angles:["<b>Otoscopy pearl:</b> in a young child, pull the pinna down and back (the canal angles differently than in adults) and brace the otoscope hand against the head.","<b>Auscultation timing:</b> listen during inspiration/expiration between cries — a crying toddler still gives usable lung sounds if you wait for the breaths."] },
+    { stem:"A 14-year-old girl is seen for lower abdominal pain. Examination of the abdomen is unremarkable. A pelvic examination is being considered as part of the evaluation.",
+      lead:"Which of the following is the most appropriate approach to this examination?",
+      opts:["Ask her mother's permission and proceed without discussing it with the patient","Explain the exam, obtain her agreement, and provide privacy, draping, and a chaperone","Perform the exam while she is distracted by questions","Postpone any discussion until the examination is finished","Require the mother to be present during the examination"],
+      ans:1,
+      why:"A sensitive examination in an adolescent requires <b>explanation, the patient's own agreement, privacy, draping, and a chaperone</b>. Parental permission does not substitute for the adolescent's assent to an intimate exam, distraction is a consent bypass, and a parent's presence is the patient's choice, not a requirement.",
+      angles:["<b>Before the pelvic exam:</b> a urine pregnancy test and, in most adolescents, urine nucleic-acid testing for gonorrhea/chlamydia answer the common questions without an internal exam.","<b>Assent principle:</b> assent should be sought whenever a child is developmentally able to participate — generally from about age 7 — and dissent carries real weight for non-urgent care."] }
+  ] },
+
+{ day:1, title:"Vital signs by age — normal is a moving target",
+  hook:"A heart rate of 150 is a crisis at 12 years and a Tuesday at 2 months. Age-specific ranges first, adult instincts off.",
+  tags:["Section 01 · History & exam"],
+  framework:["<b>Heart and respiratory rates fall with age;</b> blood pressure rises. Judge every value against the age-specific range, not adult norms.","<b>Approximate resting ranges — HR:</b> newborn 100–160, infant 90–150, toddler 80–140, school-age 70–120, adolescent 60–100. <b>RR:</b> newborn 30–60, infant 30–50, toddler 24–40, school-age 18–30, adolescent 12–20.","<b>Fever:</b> ≥38.0 °C (100.4 °F). In an infant under 28 days, fever alone mandates a full sepsis evaluation regardless of appearance.","<b>Hypotension is late:</b> children maintain BP with tachycardia and vasoconstriction until decompensation — tachycardia, capillary refill, and mental status warn first. Hypotension threshold approximates systolic &lt;70 + (2 × age in years) for ages 1–10.","<b>Tachypnea is the sensitive sign</b> for pneumonia and for metabolic acidosis compensation — count it for a full minute in infants."],
+  disc:"Hypotension (age 1–10): systolic <b>&lt;70 + 2×age</b> · Fever: <b>≥38.0 °C</b> · Febrile neonate <b>&lt;28 days</b> = full workup · Tachycardia precedes hypotension in pediatric shock",
+  first:"Read vitals in order: heart rate and respiratory rate against age range, then perfusion (cap refill, pulses, mentation), then BP — a normal BP never reassures you out of a shock exam.",
+  traps:["Calling an infant's HR of 155 tachycardia — it may be entirely normal, especially if awake or febrile.","Waiting for hypotension before treating shock — by then the child is decompensating.","Measuring respiratory rate for 15 seconds in an irregularly breathing infant."],
+  checks:[
+    { stem:"A 6-year-old boy is brought to the emergency department after 2 days of vomiting and diarrhea. His heart rate is 148/min, respiratory rate 28/min, blood pressure 88/54 mm Hg, and temperature 37.8 °C. His capillary refill is 3 seconds and he is sleepy but arousable.",
+      lead:"Which of the following best interprets this child's vital signs and examination?",
+      opts:["Normal vital signs for age with mild dehydration","Compensated shock — tachycardia and poor perfusion with a preserved blood pressure","Decompensated shock based on the blood pressure","Septic shock, because the heart rate is elevated","Anxiety, because the blood pressure is normal"],
+      ans:1,
+      why:"For a 6-year-old, the hypotension threshold is about 70 + (2×6) = 82 mm Hg systolic, so 88 is preserved — but HR 148 with capillary refill of 3 seconds and altered mentation is <b>compensated shock</b>: the child is maintaining BP at the cost of tachycardia and perfusion. Decompensated shock requires hypotension, which is absent. The findings are far beyond mild dehydration or anxiety, and the history points to hypovolemia rather than sepsis as the driver.",
+      angles:["<b>First move:</b> vascular access and an isotonic fluid bolus (20 mL/kg), then reassess perfusion — do not wait for the BP to fall.","<b>Trend pearl:</b> a falling heart rate and improving cap refill after a bolus confirm you are treating the right physiology."] },
+    { stem:"A 12-day-old girl is brought to the clinic because she felt warm at home. Her rectal temperature is 38.3 °C. She is feeding less than usual but has no cough, rash, or diarrhea. Her examination is otherwise unremarkable.",
+      lead:"Which of the following is the most appropriate next step?",
+      opts:["Acetaminophen and recheck the temperature in 24 hours","Blood, urine, and cerebrospinal fluid cultures, then empiric antibiotics and admission","Reassurance, because the examination is unremarkable","Urinalysis alone, with antibiotics only if it is positive","Viral testing, with antibiotics only if it is negative"],
+      ans:1,
+      why:"A febrile infant <b>younger than 28 days</b> gets a full sepsis evaluation — blood, urine, and CSF cultures — followed by empiric antibiotics and admission, however well she looks; appearance does not stratify risk at this age. Antipyretics and observation, urinalysis alone, or viral testing all under-evaluate a neonate, in whom bacterial meningitis and bacteremia present with fever and poor feeding alone.",
+      angles:["<b>Empiric regimen at this age:</b> ampicillin plus a third-generation cephalosporin (or gentamicin) — ampicillin covers Listeria and enterococcus, which cephalosporins miss.","<b>Age contrast:</b> at 29–90 days, validated risk-stratification can spare some well infants the lumbar puncture — that flexibility does not exist under 28 days."] }
+  ] },
+
+{ day:1, title:"The newborn examination — maneuvers that change management",
+  hook:"Fontanelles, red reflex, femoral pulses, Ortolani and Barlow: five checks, five different disasters prevented.",
+  tags:["Section 01 · History & exam"],
+  framework:["<b>Head:</b> anterior fontanelle (closes ~12–18 months) — bulging suggests raised pressure or meningitis, sunken suggests dehydration; palpate sutures and scalp swellings.","<b>Eyes:</b> red reflex in both eyes — absent or white reflex (leukocoria) means cataract or retinoblastoma until proven otherwise; urgent ophthalmology.","<b>Mouth and heart:</b> inspect and palpate the palate for cleft; auscultate for murmurs and <b>palpate femoral pulses</b> — diminished femorals suggest coarctation of the aorta.","<b>Hips:</b> Ortolani (reducing a dislocated hip — a clunk on abduction) and Barlow (dislocating an unstable hip) for developmental dysplasia; risk factors include breech presentation and family history.","<b>Also:</b> genitalia and anus (patency, ambiguity), spine (sacral dimple with hair tuft or deep pit needs imaging), tone, and primitive reflexes."],
+  disc:"Absent red reflex = <b>urgent referral</b> · Diminished femoral pulses → <b>coarctation</b> · Breech + hip click → <b>hip ultrasound at ~6 weeks</b> (earlier imaging is confounded by laxity)",
+  first:"Do the five high-stakes checks on every newborn even when the baby looks perfect: fontanelle, red reflex, palate, femorals, hips.",
+  traps:["Confusing caput succedaneum (crosses suture lines, resolves in days) with cephalohematoma (does not cross sutures, can calcify) — and missing that a large cephalohematoma raises jaundice risk.","Recording “hips normal” without Ortolani/Barlow or noting breech risk.","Missing a submucous cleft palate because the palate “looked intact” without palpation."],
+  checks:[
+    { stem:"A 3-day-old boy is seen for his first clinic visit after hospital discharge. On examination, the red reflex is absent in the left eye and a white pupillary reflex is noted. The right eye is normal. He is otherwise well.",
+      lead:"Which of the following is the most appropriate next step?",
+      opts:["Reassurance with recheck at the 2-week visit","Urgent referral to ophthalmology","Reassurance, because unilateral findings are usually normal","Topical antibiotic eye drops","Vision screening at 6 months"],
+      ans:1,
+      why:"An absent red reflex with leukocoria requires <b>urgent ophthalmology referral</b>: the differential is congenital cataract and retinoblastoma, both time-critical — cataract for visual development, retinoblastoma for life. Reassurance, drops, or waiting for routine screening each squander the window in which the finding is curable.",
+      angles:["<b>Retinoblastoma genetics:</b> heritable disease is an RB1 germline mutation — bilateral cases and family history change counseling and sibling screening.","<b>Exam technique:</b> check the red reflex in a darkened room with the ophthalmoscope at arm's length, comparing both eyes for symmetry (the Brückner test)."] },
+    { stem:"A 5-day-old girl born by breech delivery is seen for a newborn check. On hip examination, abduction of the right hip produces a palpable clunk as the femoral head reduces into the acetabulum. Femoral pulses are equal.",
+      lead:"Which of the following is the most likely diagnosis?",
+      opts:["Transient synovitis","Developmental dysplasia of the hip","Legg-Calvé-Perthes disease","Septic arthritis of the hip","Normal hip laxity of the newborn"],
+      ans:1,
+      why:"A clunk on reduction (positive <b>Ortolani</b> maneuver) in a breech-born newborn is <b>developmental dysplasia of the hip</b> — the femoral head is dislocated and reducing. Transient synovitis and Perthes disease affect ambulatory older children, septic arthritis presents with fever and a painful, immobile hip, and a true reduction clunk is not normal laxity (soft clicks without a clunk can be).",
+      angles:["<b>Imaging timing:</b> hip ultrasound at about 6 weeks (or by 6 months, radiographs once the femoral head ossifies); risk factors — breech, family history, female sex, first-born.","<b>Treatment:</b> a Pavlik harness in early infancy holds flexion and abduction — early treatment remodels the joint, late treatment means surgery."] }
+  ] },
+
+/* ================= DAY 2 ================= */
+{ day:2, title:"Ears, nose & throat in a young child — AOM vs effusion",
+  hook:"A red drum is not a diagnosis. Bulging, immobility, and acute symptoms separate otitis media from effusion — and from a crying child's normal red ear.",
+  tags:["Section 01 · History & exam"],
+  framework:["<b>Pneumatic otoscopy is the key maneuver:</b> seal, then gentle pressure — a normal drum moves; fluid or pus behind it restricts movement.","<b>Acute otitis media (AOM):</b> acute onset, middle-ear effusion, plus drum inflammation — <b>bulging</b> is the most predictive sign, with ear pain, fever, and a cloudy, immobile drum.","<b>Otitis media with effusion (OME):</b> fluid without acute infection — retracted or neutral drum, air-fluid level or bubbles, hearing may be muffled; no acute pain/fever, no antibiotics.","<b>Normal can look red:</b> crying and fever flush the drum pink — redness alone, with normal mobility and position, is not AOM.","<b>Throat:</b> in toddlers, examine last; tonsil size alone doesn't diagnose infection; look for exudate, palatal petechiae, and uvular deviation (abscess) when the story fits."],
+  disc:"Most predictive AOM sign: <b>bulging tympanic membrane</b> · OME: effusion <b>without</b> acute signs → observe, no antibiotics · Redness alone ≠ AOM",
+  first:"Position and mobility before color: seal the speculum, insufflate, and decide effusion first, inflammation second.",
+  traps:["Prescribing antibiotics for a red-but-mobile drum in a crying toddler.","Calling OME an infection and treating repeatedly — the consequence is hearing monitoring, not antibiotics.","Missing a bulging drum because the canal wasn't cleared of wax for a sealed view."],
+  checks:[
+    { stem:"A 2-year-old boy is brought in with 1 day of fever and ear tugging. On pneumatic otoscopy, the right tympanic membrane is bulging, cloudy, and does not move with insufflation. The left drum is translucent and mobile.",
+      lead:"Which of the following is the most likely diagnosis?",
+      opts:["Acute otitis media","Otitis media with effusion","Otitis externa","Normal examination with fever","Viral upper respiratory infection alone"],
+      ans:0,
+      why:"Acute symptoms plus effusion plus inflammation — a <b>bulging, immobile, cloudy drum</b> — is acute otitis media. Effusion alone (OME) lacks the acute presentation and bulging; otitis externa is a canal disease with tragus tenderness; and a bulging immobile drum cannot be called normal or attributed to the viral illness alone.",
+      angles:["<b>Watchful-waiting option:</b> in children ≥2 years with nonsevere unilateral AOM and reliable follow-up, observation for 48–72 hours is an accepted alternative to immediate antibiotics.","<b>First-line drug when treating:</b> high-dose amoxicillin — and a drum that stays bulging through treatment changes the plan."] },
+    { stem:"A 4-year-old girl is seen 6 weeks after treatment for acute otitis media. She is afebrile and pain-free. Otoscopy shows a retracted left tympanic membrane with an air-fluid level and reduced mobility. Her teacher reports she often does not respond when called.",
+      lead:"Which of the following is the most appropriate management?",
+      opts:["A further course of amoxicillin","An oral decongestant","Reassurance with no follow-up","Monitoring with hearing assessment if effusion persists","Tympanocentesis"],
+      ans:3,
+      why:"This is <b>otitis media with effusion</b> persisting after AOM — managed with monitoring, and a hearing assessment if the effusion persists (typically at 3 months) or hearing concerns arise, as here. Antibiotics, decongestants, and tympanocentesis do not treat sterile effusion, and discharging without follow-up misses the hearing and language consequences that are the real risk of OME.",
+      angles:["<b>Tube threshold:</b> tympanostomy tubes are considered for chronic OME (≥3 months) with documented hearing difficulty or structural drum changes.","<b>Language link:</b> persistent effusion in a preschooler warrants a speech and language check — hearing loss at this age is a developmental exposure."] }
+  ] },
+
+{ day:2, title:"Hydration status — grading dehydration at the bedside",
+  hook:"Mucous membranes, turgor, cap refill, fontanelle, urine output, weight change — no single sign grades dehydration; the pattern does.",
+  tags:["Section 01 · History & exam"],
+  framework:["<b>Mild (~3–5% loss):</b> slightly dry mucous membranes, mild thirst, normal perfusion and mentation; often only the weight change betrays it.","<b>Moderate (~6–9%):</b> dry membranes, sunken eyes and fontanelle, decreased skin turgor, capillary refill 2–3 seconds, tachycardia, oliguria, irritability.","<b>Severe (≥10%):</b> parched membranes, absent tears, cap refill >3 seconds, mottled cool skin, lethargy, hypotension, anuria — a pre-shock or shock state.","<b>Weight change is the gold standard</b> when a recent accurate weight exists: percent lost = percent dehydrated.","<b>Skin turgor lies in hypernatremia</b> (intravascular volume is preserved longer, skin feels doughy) and in malnourished infants — weight the perfusion and mental-status signs more."],
+  disc:"Infant dehydration: mild <b>3–5%</b> · moderate <b>6–9%</b> · severe <b>≥10%</b> · Best single historical anchor: <b>acute weight loss</b>",
+  first:"Grade first, then match the route: mild–moderate with a working gut gets oral rehydration; severe or failed oral gets IV bolus.",
+  traps:["Grading by one sign — a crying infant has dry-looking membranes and a hungry one roots; use the constellation.","Trusting skin turgor in hypernatremic dehydration and under-grading severity.","Forgetting the fontanelle: sunken in dehydration, bulging points the other way (meningitis, raised pressure)."],
+  checks:[
+    { stem:"A 9-month-old boy has had diarrhea for 3 days. His mucous membranes are dry, his anterior fontanelle is sunken, capillary refill is 3 seconds, and he has made one wet diaper in 24 hours. His heart rate is 168/min and he is irritable but consolable.",
+      lead:"Which of the following best grades this infant's dehydration?",
+      opts:["Mild dehydration","Moderate dehydration","Severe dehydration","No dehydration","Hypervolemia"],
+      ans:1,
+      why:"Dry membranes, sunken fontanelle, cap refill of 3 seconds, marked oliguria, tachycardia, and irritability without lethargy or hypotension fit <b>moderate dehydration</b> (about 6–9% in an infant). Mild dehydration shows near-normal perfusion and urine output; severe adds lethargy, mottling, refill beyond 3 seconds, and hemodynamic compromise. The constellation excludes “none,” and nothing suggests volume overload.",
+      angles:["<b>Management match:</b> moderate dehydration with a functioning gut is treated with oral rehydration solution in small frequent volumes (about 50–100 mL/kg over 4 hours) — IV is for severe, shock, or failed oral therapy.","<b>Reassessment targets:</b> urine output returning, fontanelle flattening, and cap refill normalizing confirm the grade was right and the route is working."] },
+    { stem:"An 8-month-old girl with 2 days of vomiting has a documented weight of 8.0 kg today; one week ago she weighed 8.8 kg. She is alert with moist mucous membranes and capillary refill of 2 seconds.",
+      lead:"Which of the following is the most accurate estimate of her fluid deficit?",
+      opts:["About 80 mL","About 240 mL","About 400 mL","About 800 mL","Cannot be estimated from weight"],
+      ans:3,
+      why:"Acute weight change is the most accurate measure of dehydration: she has lost 0.8 kg, i.e. 10% of body weight, and 1 kg of acute loss ≈ 1 L — so the deficit is <b>about 800 mL</b>. The smaller figures correspond to 1%, 3%, and 5% losses, and weight-based estimation is precisely how deficits are quantified when a reliable recent weight exists. Her relatively preserved exam despite a 10% loss also warns against grading by appearance alone.",
+      angles:["<b>Why the exam lagged:</b> slow losses and hypernatremic states preserve skin and perfusion signs — the scale catches what the exam misses.","<b>Deficit vs maintenance:</b> the 800 mL is the deficit to replace; maintenance and ongoing losses are calculated separately on top of it."] }
+  ] },
+
+{ day:2, title:"The acutely ill child — recognize, then stabilize",
+  hook:"Lethargy, poor perfusion, increased work of breathing, altered responsiveness: the pediatric assessment triangle buys you the first 60 seconds.",
+  tags:["Section 01 · History & exam"],
+  framework:["<b>Assessment triangle (from the doorway):</b> appearance (tone, interactiveness, consolability, gaze, cry), work of breathing, and circulation to the skin (color, mottling, capillary refill).","<b>Appearance is the highest-stakes leg:</b> lethargy, weak cry, poor eye contact, and inconsolability outrank any single number.","<b>Work of breathing:</b> retractions, nasal flaring, grunting, head-bobbing, and tripod positioning mark respiratory failure risk; a tiring, quieter child is worsening, not improving.","<b>Stabilization sequence:</b> airway, breathing (oxygen, support ventilation early), circulation (access, fluid bolus), disability (glucose check in altered children), exposure — treat before the full workup.","<b>Escalate early:</b> a child using accessory muscles with poor perfusion needs a team and a monitored bed, not a queue."],
+  disc:"Danger triad: <b>lethargy + poor perfusion + increased work of breathing</b> · Altered child: <b>check glucose early</b> · Quiet, tiring breathing = <b>deterioration</b>",
+  first:"Run the triangle in the first minute, then ABCs with glucose — stabilization precedes diagnosis in the acutely ill child.",
+  traps:["Anchoring on a normal oxygen saturation while work of breathing climbs — saturation is preserved until late in children.","Sending the lethargic, poorly perfused child for imaging before access, oxygen, and fluids.","Missing hypoglycemia as the cause of altered responsiveness because no glucose was checked."],
+  checks:[
+    { stem:"An 18-month-old boy is brought to the emergency department with 1 day of fever and cough. He lies limply in his mother's arms, does not make eye contact, and has subcostal retractions with nasal flaring. His skin is mottled and capillary refill is 4 seconds. Oxygen saturation is 94% on room air.",
+      lead:"Which of the following is the most appropriate immediate action?",
+      opts:["Chest radiograph before any treatment","Oral antipyretic and observation for 1 hour","Oxygen, vascular access, and fluid resuscitation while the team assembles","Reassurance because the oxygen saturation is acceptable","Lumbar puncture as the first procedure"],
+      ans:2,
+      why:"Lethargy, mottling, refill of 4 seconds, and increased work of breathing define an <b>acutely ill child needing immediate stabilization</b> — oxygen, access, and fluid resuscitation in parallel with calling for help. The 94% saturation is the trap: children hold saturation until late. Imaging, antipyretics, observation, and lumbar puncture all belong after circulation and breathing are supported.",
+      angles:["<b>Glucose:</b> check a bedside glucose during stabilization — altered responsiveness in a sick toddler is hypoglycemia until excluded.","<b>Antibiotic clock:</b> in suspected sepsis, cultures then antibiotics follow access promptly — target within the first hour of recognition."] },
+    { stem:"A 3-year-old girl with asthma has been wheezing for 6 hours. On arrival she was agitated with loud wheeze and marked retractions. One hour later she is drowsy, her chest is quiet with minimal air movement, and retractions have lessened.",
+      lead:"Which of the following best describes this change?",
+      opts:["Improvement from treatment","Normal sleep after exhaustion","Progression toward respiratory failure","Resolution of bronchospasm","Anxiety settling with rest"],
+      ans:2,
+      why:"A <b>quiet chest with drowsiness</b> in asthma means air is barely moving — fatigue and impending respiratory failure, not improvement. Wheeze requires airflow; as obstruction and exhaustion worsen, wheeze and retractions paradoxically lessen while mentation falls. Calling this sleep, resolution, or treatment success delays the escalation (continuous bronchodilator, systemic steroids, senior and critical-care involvement) this child needs now.",
+      angles:["<b>Blood gas clue:</b> a normal or rising PaCO₂ in a tachypneic asthmatic is ominous — she should be hypocapnic; normalization means she is tiring.","<b>Silent-chest rule:</b> in any obstructive airway disease, quieter plus sleepier always escalates, never reassures."] }
+  ] },
+
+{ day:2, title:"Growth charts — plot it on the right chart, read the trajectory",
+  hook:"WHO under 2, CDC at 2 and older. A single point is a snapshot; crossing lines is the story.",
+  tags:["Section 01 · Growth & development"], star:true,
+  framework:["<b>Chart choice:</b> WHO growth standards for children under 2 years; CDC growth references at age 2 and older. Plot length/height, weight, head circumference (to age 2–3), and BMI (from age 2).","<b>Correct the age:</b> for preterm infants, plot by corrected (adjusted) age until at least 24 months.","<b>Read trajectory, not position:</b> healthy children track along a percentile; crossing two or more major percentile lines, or a weight-for-length/BMI falling off, is the abnormality.","<b>Percentile vs z-score:</b> percentiles compress at the extremes — a child below the 3rd percentile is better quantified by z-score (e.g. −2, −3) to track severity and response.","<b>Discordance localizes:</b> weight falling first suggests intake/nutrition; height falling suggests chronic disease or endocrine; head circumference falling or rising off-curve is a neurologic problem."],
+  disc:"WHO <b>&lt;2 y</b> · CDC <b>≥2 y</b> · Preterm: correct age to <b>24 months</b> · Red flag: crossing <b>≥2 major percentile lines</b>",
+  first:"Verify age (corrected if preterm), chart (WHO vs CDC), and measurement technique before interpreting any point.",
+  traps:["Plotting a 15-month-old on a CDC chart or an uncorrected ex-preterm infant and diagnosing failure to thrive off the wrong reference.","Reacting to a single low percentile in a child who has tracked it since birth with proportionate parents.","Using length and height interchangeably at the 2-year transition — the recumbent-to-standing switch creates a spurious drop."],
+  checks:[
+    { stem:"A 14-month-old girl is seen for a well-child visit. Her length and weight are plotted at the 8th percentile. Review of her chart shows she has tracked between the 7th and 10th percentiles for length and weight since 4 months of age. Her parents are both below average height.",
+      lead:"Which growth chart is most appropriate for plotting this child's measurements, and how should the pattern be interpreted?",
+      opts:["CDC chart; pattern suggests failure to thrive","WHO chart; pattern is a normal tracking trajectory","CDC chart; pattern is normal because she is above the 3rd percentile","WHO chart; pattern requires endocrine evaluation","Specialty chart; pattern suggests a genetic syndrome"],
+      ans:1,
+      why:"Under age 2, the <b>WHO standards</b> apply, and a child consistently tracking along the 8th percentile with proportionate growth and short parents shows a <b>normal trajectory</b> — position is not pathology. The CDC chart is for age 2 and older. Labeling her as failure to thrive or sending an endocrine or genetic workup ignores that she has never crossed lines — the trajectory, not the percentile, is reassuring.",
+      angles:["<b>What would change the call:</b> crossing down two major percentile lines, or weight-for-length falling disproportionately to length, converts tracking into a workup.","<b>Transition pearl:</b> at 24 months the switch to CDC charts and standing height can shift percentile slightly — interpret the trend across the switch cautiously."] },
+    { stem:"A 10-month-old boy born at 30 weeks' gestation is seen for follow-up. Plotted by chronological age, his weight is below the 3rd percentile. His mother is anxious that he is failing to thrive.",
+      lead:"Which of the following is the most appropriate first step in interpreting his growth?",
+      opts:["Begin a failure-to-thrive laboratory panel","Plot his growth using corrected age for prematurity","Start high-calorie formula supplementation","Refer to gastroenterology","Reassure without plotting any chart"],
+      ans:1,
+      why:"For preterm infants, growth is plotted by <b>corrected age</b> (chronological age minus weeks premature — here 10 weeks) until at least 24 months; an ex-30-weeker judged by uncorrected age will falsely appear to be failing. Correcting the age comes before any panel, supplement, or referral — and reassurance without correctly plotting skips the verification that makes reassurance safe.",
+      angles:["<b>Correction endpoint:</b> most catch-up occurs by 24 months; failure to track even by corrected age after that point earns a true poor-growth evaluation.","<b>Head circumference too:</b> correct all parameters — weight, length, and head circumference — not weight alone."] }
+  ] },
+
+{ day:2, title:"Short stature — constitutional patterns vs pathology",
+  hook:"Familial short stature and constitutional delay are diagnoses of pattern: normal growth velocity, bone age tells them apart.",
+  tags:["Section 01 · Growth & development"],
+  framework:["<b>Familial short stature:</b> short parents, child tracks a low percentile appropriate for mid-parental height, <b>normal growth velocity</b>, bone age = chronological age, puberty on time.","<b>Constitutional delay of growth and puberty:</b> growth slows in early childhood, then tracks low; <b>bone age delayed</b>, puberty late but normal in tempo, family history of “late bloomers,” final height appropriate for family.","<b>Pathologic short stature:</b> falling across percentiles, low growth velocity, weight affected disproportionately (nutrition/chronic disease) or proportionate with dysmorphism — GH deficiency, hypothyroidism, Turner syndrome, chronic disease, malnutrition.","<b>Growth velocity is the discriminator:</b> a prepubertal child growing &lt;4–5 cm/year is abnormal whatever the percentile.","<b>Mid-parental height:</b> (father + mother ± 13 cm)/2 — boys add, girls subtract; target range ± ~8 cm."],
+  disc:"Bone age: familial = <b>equal</b> to chronological · constitutional delay = <b>delayed</b> · Red flag velocity: <b>&lt;4–5 cm/yr</b> prepubertal · Falling percentiles = pathology until proven otherwise",
+  first:"Calculate growth velocity and mid-parental height, then bone age — those three sort most short stature before any hormone testing.",
+  traps:["Reassuring about a child crossing percentiles downward because “the parents are short” — familial short stature tracks, it does not fall.","Ordering GH testing before velocity, bone age, thyroid function, and a chronic-disease screen.","Missing Turner syndrome in a short girl because puberty “hasn't failed yet” — short stature may be the only early sign."],
+  checks:[
+    { stem:"An 8-year-old boy is referred for short stature. His height is at the 3rd percentile and has tracked that line for 3 years with a growth velocity of 5.5 cm/year. His father's height is 163 cm and his mother's is 152 cm. A bone-age radiograph equals his chronological age.",
+      lead:"Which of the following is the most likely explanation for his stature?",
+      opts:["Constitutional delay of growth","Familial short stature","Growth hormone deficiency","Hypothyroidism","Turner syndrome"],
+      ans:1,
+      why:"Short parents, a height tracking a low percentile with <b>normal velocity</b>, and bone age <b>equal</b> to chronological age define <b>familial short stature</b>. Constitutional delay also tracks with normal velocity but shows a delayed bone age and late puberty. GH deficiency and hypothyroidism reduce velocity and cause percentile crossing, and Turner syndrome affects girls.",
+      angles:["<b>Puberty prediction:</b> in familial short stature, puberty arrives on time and final height is short but appropriate for the family — in constitutional delay, final height is typically normal.","<b>Reassurance boundary:</b> any fall in velocity or percentile crossing voids the familial label and restarts the evaluation."] },
+    { stem:"A 7-year-old girl's height has fallen from the 40th percentile at age 4 to the 8th percentile at age 7. Her weight remains at the 50th percentile. She has gained weight despite eating less, is constipated, and her school performance has declined.",
+      lead:"Which of the following is the most likely diagnosis?",
+      opts:["Familial short stature","Constitutional delay of growth","Acquired hypothyroidism","Malnutrition","Normal growth variation"],
+      ans:2,
+      why:"<b>Falling height percentiles with preserved or rising weight</b>, constipation, and declining school performance are the classic signature of acquired <b>hypothyroidism</b> — height velocity fails while weight accumulates. Familial and constitutional patterns track rather than fall; malnutrition drops weight before height; and a three-year percentile fall is never normal variation.",
+      angles:["<b>First test:</b> TSH and free T4 — and expect the bone age to be markedly delayed, often more than in constitutional delay.","<b>Treatment expectation:</b> levothyroxine restores velocity with catch-up growth, though prolonged untreated hypothyroidism can cost final height."] }
+  ] },
+
+/* ================= DAY 3 ================= */
+{ day:3, title:"Developmental milestones — what by when, in four domains",
+  hook:"Gross motor, fine motor, language, social — know the anchor ages cold; the shelf tests the child who is one anchor behind.",
+  tags:["Section 01 · Growth & development"], star:true,
+  framework:["<b>Gross motor:</b> head control ~2–4 mo, rolls ~4–6 mo, sits without support ~6 mo, pulls to stand ~9 mo, walks independently ~12 mo (normal to 15), runs ~18–24 mo.","<b>Fine motor:</b> raking grasp ~6 mo, pincer ~9–10 mo, scribbles ~15–18 mo, tower of cubes builds through the second year, copies a circle ~3 y.","<b>Language:</b> cooing ~2 mo, babbling ~6 mo, first words ~12 mo, 10–50 words and combining by ~24 mo is expected — two-word phrases by 24 months; intelligible to strangers ~75% by 3 y.","<b>Social:</b> social smile ~2 mo, stranger anxiety ~8–9 mo, waves and peekaboo ~9–12 mo, parallel play ~2 y, cooperative play ~4 y.","<b>Use corrected age</b> for preterm infants when judging milestones, to 24 months."],
+  disc:"Walks: <b>~12 mo</b> · First words: <b>~12 mo</b> · Two-word phrases: <b>by 24 mo</b> · Pincer grasp: <b>~9–10 mo</b> · Social smile: <b>~2 mo</b>",
+  first:"Anchor on the presenting age and test all four domains — an isolated language lag and a global lag are different workups.",
+  traps:["Judging an ex-preterm infant by chronological age and labeling delay.","Reassuring about absent babbling at 12 months — that is already a red flag, not a variant.","Missing that expressive language delay with normal receptive language and social relatedness differs from autism — test hearing and social domains separately."],
+  checks:[
+    { stem:"A 12-month-old girl is seen for a well-child visit. She pulls to stand and cruises along furniture but does not walk independently. She babbles with varied consonants, has a pincer grasp, and waves bye-bye. She was born at term.",
+      lead:"Which of the following is the most appropriate assessment of her development?",
+      opts:["Global developmental delay","Gross motor delay requiring referral","Development within normal limits","Language delay requiring audiology referral","Social delay requiring autism evaluation"],
+      ans:2,
+      why:"Independent walking is expected by about 12 months but is <b>normal up to 15 months</b>; pulling to stand and cruising at 12 months with normal language, fine motor, and social milestones is <b>within normal limits</b>. There is no delay in any domain to refer — babbling, pincer grasp, and waving are all on time, so global, language, and social delay labels all fail.",
+      angles:["<b>Hard boundary:</b> not walking by 18 months is abnormal at any reading and earns evaluation.","<b>Gross-motor next anchors:</b> runs by about 18–24 months, kicks a ball by 2 years, tricycle by 3 years."] },
+    { stem:"A 24-month-old boy is seen for a well-child visit. He walks well, stacks 4 blocks, and plays alongside other children. He uses 8 single words, does not combine words, and points to request objects. He was born at term with no medical problems.",
+      lead:"Which of the following is the most appropriate next step?",
+      opts:["Reassurance and recheck at age 3 years","Hearing evaluation and early-intervention referral","Reassurance because boys talk later than girls","MRI of the brain","Restriction of screen time as the sole intervention"],
+      ans:1,
+      why:"By 24 months a child should use <b>two-word phrases</b> and a rapidly growing vocabulary; 8 words with no combinations is an expressive language delay requiring <b>hearing evaluation and early-intervention referral</b> now — hearing loss must be excluded in every language delay. Waiting to age 3 wastes the highest-plasticity window, “boys talk later” does not cover this degree of lag, and brain MRI is not first-line for isolated language delay with a normal exam.",
+      angles:["<b>Referral rule:</b> refer on suspicion — early intervention evaluation does not require a confirmed diagnosis, and referral and workup proceed in parallel.","<b>Domain check:</b> his social relatedness (pointing to request, parallel play) is preserved; add joint-attention and receptive-language findings to separate language delay from autism."] }
+  ] },
+
+{ day:3, title:"Developmental screening vs surveillance — and the instruments",
+  hook:"Surveillance is what you do every visit; screening is a validated tool at set ages. Confusing them misses delays surveillance alone overlooks.",
+  tags:["Section 01 · Growth & development"],
+  framework:["<b>Surveillance:</b> ongoing, at every health-supervision visit — elicit concerns, observe, review milestone history, examine, and act on concerns.","<b>Screening:</b> a standardized, validated instrument given at defined ages — general developmental screening at <b>9, 18, and 24–30 months</b>, autism-specific screening (e.g. M-CHAT) at <b>18 and 24 months</b>.","<b>Common instruments:</b> Ages and Stages Questionnaires (ASQ), Parents' Evaluation of Developmental Status (PEDS), M-CHAT for autism — parent-completed, scored against cutoffs.","<b>A failed screen is not a diagnosis</b> — it mandates referral for formal developmental evaluation and early intervention, made at the time of the result, not after re-screening.","<b>Parental concern is powerful:</b> concerns about language and behavior are highly predictive — a worried parent plus surveillance concern justifies referral even with a passing screen."],
+  disc:"General screen: <b>9, 18, 24–30 mo</b> · Autism screen: <b>18 & 24 mo</b> · Failed screen → <b>refer now</b>, don't re-screen and wait",
+  first:"Know which visit gets which tool — and treat a failed screen as a referral order, not a repeat appointment.",
+  traps:["Repeating the screen in 3 months after a failure instead of referring — delay is the harm screening exists to prevent.","Relying on clinical impression alone; unaided surveillance misses a large share of delays.","Assuming a passed screen overrides strong parental concern or observed red flags."],
+  checks:[
+    { stem:"An 18-month-old girl is seen for a well-child visit. Her mother reports no concerns and she appears interactive. A standardized developmental screen administered at this visit falls below the cutoff in the communication domain.",
+      lead:"Which of the following is the most appropriate next step?",
+      opts:["Repeat the screen at the 24-month visit","Refer for formal developmental evaluation and early intervention","Reassure the mother because she has no concerns","Order a brain MRI","Restrict the referral to audiology only"],
+      ans:1,
+      why:"A <b>failed standardized screen mandates referral</b> for formal developmental evaluation and early intervention at the time of the result. Re-screening at the next visit and reassurance both convert a screening program into a delay program; MRI is not the response to a screening result, and audiology, while often part of a language workup, is not a substitute for the developmental referral.",
+      angles:["<b>Visit schedule:</b> this 18-month screen is one of the defined points — general screening at 9, 18, and 24–30 months, with autism screening at 18 and 24 months.","<b>Parallel referrals:</b> for a communication-domain failure, audiology is added alongside — not instead of — developmental evaluation."] },
+    { stem:"A pediatric practice reviews its workflow. At well-child visits, clinicians ask parents about concerns and observe the child, but no standardized questionnaires are used at any age. Several children were referred for speech delay only after parental insistence at age 3.",
+      lead:"Which of the following changes best addresses the gap in this practice?",
+      opts:["Add developmental surveillance at every visit","Add standardized developmental screening at 9, 18, and 24–30 months","Extend each visit by 10 minutes","Refer all children for formal evaluation at 24 months","Replace parent report with clinician observation"],
+      ans:1,
+      why:"The practice already performs <b>surveillance</b> (asking, observing) — what is missing is <b>screening</b>: validated instruments at the defined ages, which detect delays surveillance alone misses, as the late referrals show. More surveillance or longer visits do not fix an instrument gap, universal formal evaluation is not feasible or indicated, and parent report is an asset to screening tools, not something to replace.",
+      angles:["<b>Definitions to keep straight:</b> surveillance = longitudinal clinical process at every visit; screening = standardized tool at set ages; evaluation = the diagnostic workup after a positive screen.","<b>Autism layer:</b> add the autism-specific screen (e.g. M-CHAT) at 18 and 24 months on top of general screening."] }
+  ] },
+
+{ day:3, title:"Developmental red flags — never watch these",
+  hook:"Loss of skills at any age is the loudest alarm in pediatrics. The short list of age-anchored red flags should trigger referral on sight.",
+  tags:["Section 01 · Growth & development"],
+  framework:["<b>Regression:</b> loss of previously acquired skills at <b>any age</b> — the single most important red flag; consider neurogenetic and neurodegenerative causes and refer urgently.","<b>Language anchors:</b> no babbling by <b>12 months</b>, no single words by <b>16 months</b>, no spontaneous two-word phrases by <b>24 months</b>.","<b>Social anchors:</b> no social smile by 3 months, no response to name by 12 months, no pointing to share interest by 18 months, loss of eye contact.","<b>Motor anchors:</b> persistent fisting beyond 3–4 months, hand preference before 18 months (suggests contralateral weakness), not sitting by 9 months, not walking by 18 months.","<b>Any red flag = act:</b> audiology, early-intervention referral, and developmental evaluation proceed together — none waits on the others."],
+  disc:"Regression: <b>any age = urgent</b> · No babbling <b>12 mo</b> · No words <b>16 mo</b> · No 2-word phrases <b>24 mo</b> · Hand preference <b>&lt;18 mo</b> = weakness until proven otherwise",
+  first:"Ask directly at every visit: “Has she lost any skills she used to have?” — regression is volunteered less often than it occurs.",
+  traps:["Reassuring about regression because the child “still seems bright” — regression outranks current performance.","Attributing no-words-at-16-months to a bilingual household — bilingualism does not cause this degree of delay.","Watching an early hand preference as a quirk; before 18 months it signals asymmetric motor function."],
+  checks:[
+    { stem:"A 20-month-old girl is brought in because she has stopped using the 10 words she had at 15 months and no longer responds to her name. She previously played peekaboo and waved; she now avoids eye contact and spins the wheels of toy cars repetitively.",
+      lead:"Which of the following is the most appropriate next step?",
+      opts:["Reassurance and review in 6 months","Urgent referral for developmental and autism evaluation, with audiology","Restriction of screen time and recheck in 3 months","Reassurance because regression is common in toddlers","Genetic testing as the only referral"],
+      ans:1,
+      why:"<b>Loss of acquired language and social skills at any age is a red flag</b> demanding urgent referral for developmental/autism evaluation with audiology in parallel — regression is never a normal toddler phase and never watched. Screen-time advice and delayed rechecks waste the intervention window; genetic testing may join the eventual workup but cannot be the only response.",
+      angles:["<b>Regression differential:</b> autism with regression, Rett syndrome (girls, with loss of hand skills), and neurodegenerative disease — the evaluation sorts these; the referral does not wait for the sort.","<b>Hearing first, always:</b> audiology accompanies every language presentation, including regression — acquired hearing loss is a reversible contributor."] },
+    { stem:"A 9-month-old boy is seen for a well-child visit. His parents are delighted that he strongly prefers his right hand for reaching and grasping and rarely uses his left arm. He sits with support and babbles.",
+      lead:"Which of the following best interprets this finding?",
+      opts:["Advanced fine motor development","Normal early handedness","Possible left-sided weakness requiring evaluation","A sign of future left-handedness in the family","A behavioral preference needing no follow-up"],
+      ans:2,
+      why:"A consistent <b>hand preference before 18 months is abnormal</b> — infants should use both hands symmetrically; early preference usually means the other side is weak, here suggesting left-sided weakness (e.g. from an early brain injury) requiring evaluation. It is not advanced development or ordinary handedness, which emerges later, and it should never be filed as a behavioral quirk.",
+      angles:["<b>Exam companions:</b> look for asymmetric tone, a fisted left hand, and asymmetric Moro or reflex history — and ask about birth and early motor history.","<b>Referral path:</b> early intervention and pediatric neurology/developmental evaluation; early therapy exploits the same plasticity window as language referral."] }
+  ] },
+
+{ day:3, title:"Tanner staging & the timing of puberty",
+  hook:"Breasts and pubic hair in girls, genital and pubic hair in boys, stages 1 to 5 — and two cutoffs: before 8 and before 9.",
+  tags:["Section 01 · Growth & development"],
+  framework:["<b>Tanner 1–5:</b> stage 1 prepubertal, stage 5 adult; stage girls by breast and pubic hair separately, boys by genitalia and pubic hair.","<b>First sign:</b> thelarche (breast budding) in girls, testicular enlargement (≥4 mL) in boys — pubic hair alone may be adrenal (adrenarche), not central puberty.","<b>Precocious puberty:</b> secondary sexual development before age <b>8 in girls, 9 in boys</b> — evaluate tempo, growth acceleration, and bone age; boys have a higher rate of central pathology.","<b>Delayed puberty:</b> no breast development by 13 in girls, no testicular enlargement by 14 in boys — constitutional delay is commonest, but hypogonadism and chronic disease are in the differential.","<b>Tempo matters:</b> normal puberty progresses over ~2–3 years; rapid progression or crossed growth acceleration upgrades a borderline age into a workup."],
+  disc:"Precocious: girls <b>&lt;8 y</b> · boys <b>&lt;9 y</b> · Delayed: girls no thelarche by <b>13 y</b> · boys no enlargement by <b>14 y</b> · First sign in boys: <b>testicular enlargement</b>",
+  first:"Stage what you see, check growth velocity and bone age, then judge age against the 8/9 and 13/14 cutoffs.",
+  traps:["Calling isolated premature thelarche (infant/toddler breast buds without other signs or growth acceleration) central precocious puberty.","Using pubic hair as the first sign of central puberty in boys — testes enlarge first; hair alone is adrenarche.","Reassuring a boy with precocious development at the same threshold of concern as a girl — CNS lesions are proportionally more common in boys."],
+  checks:[
+    { stem:"A 7-year-old girl is brought in because of breast development first noted 2 months ago. Her height has risen from the 50th to the 75th percentile over the past year. She has no pubic hair, headaches, or visual changes.",
+      lead:"Which of the following is the most appropriate next step?",
+      opts:["Reassurance, because puberty is normal at this age","Evaluation for precocious puberty, including bone age","Reassurance, because there is no pubic hair","MRI of the brain as the first step","Starting a GnRH analogue"],
+      ans:1,
+      why:"Breast development before age 8 with <b>growth acceleration</b> meets criteria for <b>precocious puberty evaluation</b> — history, staging, and bone age first (with LH/FSH/estradiol as indicated). It is not normal at 7 with crossed percentiles; absent pubic hair does not exclude central puberty because thelarche is the estrogen sign; brain MRI follows biochemical confirmation of central activation rather than leading it, and treatment is never started before evaluation.",
+      angles:["<b>Benign lookalike:</b> isolated premature thelarche — breast buds in a girl under 2–3 years with no growth acceleration and no bone-age advance — is observed, not worked up as central puberty.","<b>Bone-age reading:</b> an advanced bone age (>2 SD) confirms that sex steroids have been acting on the growth plate over time."] },
+    { stem:"A 15-year-old boy is seen for a well visit. He is at the 10th percentile for height, tracking downward slightly. Examination shows testes of prepubertal size and no pubic hair development. His father reports he “grew in college.” He is otherwise healthy.",
+      lead:"Which of the following is the most likely diagnosis?",
+      opts:["Klinefelter syndrome","Constitutional delay of growth and puberty","Growth hormone deficiency","Hypergonadotropic hypogonadism","Normal pubertal timing"],
+      ans:1,
+      why:"No testicular enlargement by 14 is <b>delayed puberty</b>; with a father who matured late, preserved health, and a lifelong low-normal growth pattern, <b>constitutional delay</b> is most likely — and a bone age would be expected to lag. Klinefelter syndrome typically shows small firm testes with some pubertal progression and taller stature; GH deficiency impairs velocity more severely and earlier; and age 15 without any pubertal sign is outside normal timing.",
+      angles:["<b>Discriminating test set:</b> bone age, LH/FSH, and morning testosterone separate constitutional delay (delayed bone age, prepubertal-but-appropriate hormones) from permanent hypogonadism.","<b>Management option:</b> reassurance with monitoring is standard; a short course of testosterone is used when psychosocial distress is significant."] }
+  ] },
+
+{ day:3, title:"Presenting a child on rounds — age, growth, immunizations, development",
+  hook:"A peds presentation opens with age in the right units and carries four data adults don't: growth percentiles, immunizations, development, and weight.",
+  tags:["Section 01 · Communication & documentation"], star:true,
+  framework:["<b>Open with precise age:</b> days for neonates, months for infants and toddlers, years for older children — “6-week-old,” not “infant.”","<b>Include the peds four:</b> growth parameters with percentiles, immunization status, developmental stage relevant to the presentation, and current weight (every drug and fluid order depends on it).","<b>Structure:</b> one-liner with age and concern → HPI with feeding, exposures, sick contacts as relevant → exam led by the assessment triangle and key positives/negatives → assessment with a pediatric differential → plan with weight-based doses.","<b>Frame severity in peds terms:</b> hydration grade, work of breathing, appearance — not adult severity language.","<b>Close with contingencies:</b> what you'll recheck, what would escalate care, and what the family has been told."],
+  disc:"Age units: <b>days</b> (neonate) · <b>months</b> (infant/toddler) · <b>years</b> (older child) · Always state: <b>weight + immunization status + growth percentile</b>",
+  first:"Draft the one-liner first — if age, growth, immunizations, and development don't fit it, the presentation isn't ready.",
+  traps:["Presenting a 5-week-old as “an infant with fever” — the exact age in days drives the entire febrile-infant pathway.","Omitting immunization status in an infectious presentation.","Giving drug doses without the weight that justifies them."],
+  checks:[
+    { stem:"A student presents a patient as “a baby with a fever for 2 days.” The patient is 24 days old, born at term, with a rectal temperature of 38.4 °C. Immunizations have not yet begun beyond the birth dose of hepatitis B vaccine.",
+      lead:"Which of the following revisions to the presentation is most important?",
+      opts:["Describe the baby's feeding pattern first","State the exact age in days and the immunization status in the opening line","Add the family's social history to the opening line","Begin with the physical examination findings","Remove the temperature from the presentation"],
+      ans:1,
+      why:"In pediatrics the opening line must carry <b>exact age in days and immunization status</b>: a 24-day-old febrile neonate sits in the under-28-day pathway (full sepsis evaluation and empiric antibiotics), which “a baby” conceals. Feeding, social history, and exam all matter but follow; the temperature is essential data, not clutter.",
+      angles:["<b>The peds four on every presentation:</b> growth percentiles, immunization status, developmental stage, and weight — the elements an adult presentation omits.","<b>Severity language:</b> add appearance, work of breathing, and perfusion (the assessment triangle) rather than adult severity adjectives."] },
+    { stem:"A 4-year-old girl is admitted with pneumonia. The student's plan proposes “ceftriaxone IV daily” without further specification. She weighs 16 kg and has no drug allergies.",
+      lead:"Which of the following completes this plan appropriately?",
+      opts:["State the dose in mg/kg/day calculated from her 16 kg weight","State the usual adult dose reduced by half","Defer all dosing to the pharmacist without a calculation","State the dose from memory of a prior adult patient","Avoid stating doses in presentations"],
+      ans:0,
+      why:"Pediatric plans state <b>weight-based doses</b> — mg/kg (here, calculated from 16 kg) with the maximum checked against the adult cap. Halving an adult dose is not a pediatric method, deferring without calculating abdicates the presenter's core task, and memory from adult patients is precisely the error weight-based presentation prevents.",
+      angles:["<b>Verification habit:</b> every weight-based calculation is independently double-checked before ordering — a second person or a recalculation, not a glance.","<b>Presentation completeness:</b> pair the dose with route, interval, and the indication — “ceftriaxone 50 mg/kg IV daily for community-acquired pneumonia.”"] }
+  ] },
+
+/* ================= DAY 4 ================= */
+{ day:4, title:"Pediatric notes — admission, progress & clinic, with doses",
+  hook:"Every peds note carries weight-based math. A medication without a mg/kg calculation is an unfinished order and an unfinished note.",
+  tags:["Section 01 · Communication & documentation"],
+  framework:["<b>Admission note:</b> history with the eight pediatric parts, exam, growth percentiles, immunization status, assessment — plus weight-based calculations shown for every medication ordered.","<b>Daily progress note:</b> interval events, intake/output and fluids, exam focused on the active problems, trend of the numbers that matter (weights, vitals against age ranges), and a plan per problem with doses recalculated when weight or renal function changes.","<b>Outpatient note:</b> concern-focused history, developmental surveillance/screening results, anticipatory guidance given, and the return precautions discussed.","<b>Show the math:</b> drug, mg/kg, calculated dose, maximum-dose check, route, interval — written so another clinician can verify it at a glance.","<b>Allergies and weight are dated:</b> record when the weight was measured; a stale weight silently corrupts every dose in the chart."],
+  disc:"Every med: <b>mg/kg × today's weight</b>, max checked · Fluids: state <b>mL/kg</b> or Holliday-Segar explicitly · Weight: <b>measured, dated, in kg only</b>",
+  first:"Weigh in kilograms, write kilograms, dose in kilograms — most pediatric dosing errors are unit or stale-weight errors.",
+  traps:["Recording weight in pounds in a chart that doses in kilograms — the classic 2.2× overdose setup.","Copying yesterday's plan forward without recalculating after a weight change or clinical shift.","Documenting “continue antibiotics” with no drug, dose, or day count."],
+  checks:[
+    { stem:"A 20-kg child is prescribed amoxicillin at 80 mg/kg/day divided every 12 hours. The order as written in the note reads “amoxicillin 800 mg by mouth twice daily.” The maximum recommended daily dose is not exceeded.",
+      lead:"Which of the following best describes this order?",
+      opts:["Incorrect, because the dose exceeds the maximum","Correct — 800 mg twice daily equals 80 mg/kg/day in a 20-kg child","Incorrect, because amoxicillin is dosed once daily","Correct only if the weight is recorded in pounds","Incorrect, because the route should be intravenous"],
+      ans:1,
+      why:"80 mg/kg/day × 20 kg = 1600 mg/day, divided q12h = <b>800 mg twice daily — the order is correct</b> and shows its math. It does not exceed maxima at this weight, amoxicillin for this indication is dosed in divided doses, oral route is standard for a child tolerating feeds, and weights for dosing are recorded in kilograms — the pounds option is the error this system is designed to prevent.",
+      angles:["<b>Documentation standard:</b> write the calculation in the note (80 mg/kg/day × 20 kg) so any reader can verify without recalculating from scratch.","<b>High-dose rationale:</b> 80–90 mg/kg/day is the high-dose regimen chosen for otitis media and pneumonia to cover resistant pneumococcus — standard-dose is 40–50 mg/kg/day."] },
+    { stem:"A progress note for a 3-year-old admitted with dehydration documents a new weight 1.5 kg higher than the admission weight after a day of IV fluids. The plan continues the admission fluid rate and medication doses unchanged, without comment.",
+      lead:"Which of the following is the most significant problem with this plan?",
+      opts:["The weight gain proves the fluids were unnecessary","Failure to reassess fluids and weight-based doses after a major weight change","The child should have been weighed in pounds","Progress notes should not include weights","The fluid rate should automatically be doubled"],
+      ans:1,
+      why:"A 1.5-kg change in a 3-year-old is a large fraction of body weight — it signals rehydration achieved (or overload) and invalidates calculations built on the old weight; <b>fluids and every weight-based dose must be reassessed</b>. The gain does not prove fluids were unnecessary (it likely marks successful deficit replacement), units stay in kilograms, weights belong in progress notes precisely for this reason, and no automatic doubling rule exists.",
+      angles:["<b>Rehydration endpoint:</b> return toward pre-illness weight plus normalizing perfusion and urine output mark deficit replacement — then fluids step down to maintenance.","<b>Safety habit:</b> any weight change beyond ~5% triggers a full dose recheck across the medication list."] }
+  ] },
+
+{ day:4, title:"Explaining & teach-back — at the child's level and the caregiver's",
+  hook:"Explain it twice: once in the child's developmental language, once for the caregiver — then teach-back proves it landed.",
+  tags:["Section 01 · Communication & documentation"],
+  framework:["<b>Match the child's level:</b> concrete and sensory for young children (“the medicine helps your breathing tube relax”), cause-and-effect for school-age, abstract risk and autonomy framing for adolescents.","<b>Chunk and check:</b> small pieces of information, each followed by a check — not a lecture followed by “any questions?”","<b>Teach-back:</b> “I want to be sure I explained it well — can you tell me in your own words how you'll give this medicine at home?” The failure is framed as the clinician's, and the gap is re-taught differently.","<b>Demonstrate devices:</b> inhaler with spacer, oral syringe dosing — watch the caregiver do it back; a drawn-up syringe beats a described one.","<b>Close the literacy gap silently:</b> written action plans, pictorial schedules, and dosing syringes marked at the dose line help every family without singling anyone out."],
+  disc:"Teach-back script: <b>“tell me in your own words”</b> · Liquid meds: teach in <b>mL with an oral syringe</b>, never teaspoons · Device skills are <b>demonstrated back</b>, not described",
+  first:"End every plan discussion with teach-back of the three things that matter most: what to give/do, how much/how, and when to come back.",
+  traps:["Accepting a nod or “yes, I understand” as comprehension.","Teaching a dose in teaspoons — household spoons vary wildly; mL and an oral syringe are the standard.","Explaining only to the caregiver when the school-age child or adolescent will actually perform the task (inhaler, injections)."],
+  checks:[
+    { stem:"A 5-year-old boy with newly diagnosed asthma is being discharged with an inhaler and spacer. His mother listens to the instructions and says, “Yes, I understand.” No demonstration has taken place.",
+      lead:"Which of the following is the most appropriate way to confirm her understanding?",
+      opts:["Give her a written leaflet and discharge them","Ask her to demonstrate the inhaler and spacer technique and describe the plan in her own words","Ask her to sign the discharge paperwork","Tell her the nurse will call next week to check","Discharge, because she confirmed understanding verbally"],
+      ans:1,
+      why:"Comprehension and device skill are confirmed by <b>teach-back and return demonstration</b> — she shows the technique and restates the plan; errors are corrected in the room. A verbal “I understand,” a leaflet, a signature, or a future phone call each leave the highest-risk skill (spacer technique, where most doses are lost) unverified.",
+      angles:["<b>Spacer facts to teach:</b> shake, seal the mask/mouthpiece, one puff at a time with several tidal breaths — and rinse after inhaled steroids.","<b>Framing:</b> teach-back is introduced as a check on the explanation (“I want to make sure I explained clearly”), which keeps caregivers willing to show gaps."] },
+    { stem:"A mother is prescribed liquid amoxicillin for her 2-year-old and is told at the pharmacy to give “one teaspoon twice a day.” At follow-up she reports using a kitchen teaspoon; the child's infection has not improved.",
+      lead:"Which of the following is the most appropriate correction?",
+      opts:["Advise her to use a tablespoon instead","Re-teach the dose in milliliters using an oral dosing syringe","Advise her to double the volume with the same spoon","Change to an injectable antibiotic","Advise a measuring cup from the kitchen"],
+      ans:1,
+      why:"Liquid pediatric doses are taught in <b>milliliters with an oral dosing syringe</b> — household teaspoons vary several-fold in volume, which underdoses (as here) or overdoses. A tablespoon triples the error, doubling with the same inaccurate spoon compounds it, kitchen cups are no more precise, and an injection punishes a measurement problem rather than fixing it.",
+      angles:["<b>Mark the syringe:</b> drawing a line at the dose or dispensing the syringe with the medication removes the last measurement step at home.","<b>Counseling set:</b> pair volume with interval and duration — and what to do about a spat-out dose — in the same teach-back."] }
+  ] },
+
+{ day:4, title:"HEADSS — the adolescent interview, structured and confidential",
+  hook:"Home, Education, Activities, Drugs, Sexuality, Suicide — in that order, alone, with the limits of confidentiality stated first.",
+  tags:["Section 01 · Communication & documentation"],
+  framework:["<b>H</b>ome and environment, <b>E</b>ducation and employment, <b>A</b>ctivities and peers, <b>D</b>rugs (including alcohol, vaping, cannabis), <b>S</b>exuality, <b>S</b>uicide, depression and safety — ordered from least to most sensitive so rapport builds first.","<b>Set the contract first:</b> what is said stays confidential <b>except</b> risk of harm to self, harm to others, or abuse — those are shared to keep the adolescent safe.","<b>Interview alone:</b> the framework only works in the private segment of the visit; normalize it to the caregiver (“I always spend part of the visit one-to-one”).","<b>Ask directly and without judgment:</b> normalized, specific questions (“Some of my patients vape — is that part of your life?”) outperform general ones.","<b>Close the loop:</b> agree with the adolescent on what, if anything, will be shared with caregivers and how."],
+  disc:"Order: <b>H → E → A → D → S → S</b> · Confidentiality limits: <b>harm to self, harm to others, abuse</b> · Setting: <b>adolescent alone</b>",
+  first:"State confidentiality and its three limits before the first HEADSS question — retroactive limits destroy trust and disclosure.",
+  traps:["Running HEADSS with the parent in the room and recording “denies” as fact.","Promising absolute confidentiality, then breaking it for a positive suicide screen — the limits were the price of the promise.","Skipping the suicide/mood domain because the visit is “just a sports physical.”"],
+  checks:[
+    { stem:"A 16-year-old girl is seen for a well-adolescent visit. Her father remains in the room. The clinician plans to screen for substance use, sexual activity, and mood.",
+      lead:"Which of the following is the most appropriate way to conduct this part of the visit?",
+      opts:["Ask the questions with her father present to ensure honesty","Interview the patient alone after explaining confidentiality and its limits to both of them","Omit the sensitive questions at this visit","Have the father complete a questionnaire about her behavior","Ask the father to report any concerns by phone afterward"],
+      ans:1,
+      why:"Sensitive adolescent screening requires a <b>private interview</b>, set up by explaining confidentiality and its limits (harm to self, harm to others, abuse) to patient and parent together first. A parent in the room suppresses honest answers rather than ensuring them; omitting loses mandated screening; and parent-report questionnaires or phone follow-up cannot substitute for the adolescent's own account.",
+      angles:["<b>Order rationale:</b> HEADSS runs least-to-most sensitive (home and school before drugs, sexuality, suicide) so trust precedes the hardest questions.","<b>Positive-screen handling:</b> a safety disclosure is shared on the terms stated at the start — the adolescent hears it from the clinician with the caregiver, not discovered later."] },
+    { stem:"During a confidential interview, a 15-year-old boy discloses that he has been drinking alcohol at parties and riding with drivers who have been drinking. He denies any plan to harm himself and asks that his parents not be told.",
+      lead:"Which of the following is the most appropriate response?",
+      opts:["Promise full secrecy and document nothing","Discuss the risks, agree a safety plan about rides, and negotiate what can be shared with his parents","Inform his parents of every detail immediately","End the interview and refer him without discussion","Tell him the disclosure voids confidentiality entirely"],
+      ans:1,
+      why:"Risky behavior without imminent harm is managed <b>within confidentiality</b>: counsel on the specific risk, build a concrete safety plan (never riding with an impaired driver, a no-questions pickup arrangement), and negotiate what he is willing to share. Absolute secrecy with no documentation abandons the counseling role; broadcasting every detail breaks the contract and deters future disclosure; and confidentiality is not “voided” by risk behavior — the stated limits are harm to self, harm to others, and abuse.",
+      angles:["<b>Brief-intervention model:</b> screening, brief intervention, and referral to treatment (SBIRT) structures the alcohol conversation in a single visit.","<b>Escalation boundary:</b> riding with impaired drivers endangers others — if a specific imminent risk to identifiable people emerged, the harm-to-others limit would apply."] }
+  ] },
+
+{ day:4, title:"Structured handoff — weight, allergies, code status, contingencies",
+  hook:"A peds handoff that omits weight or contingencies hands over a story, not a patient.",
+  tags:["Section 01 · Communication & documentation"],
+  framework:["<b>Core content:</b> identity and age, active problems and severity, <b>weight</b> (all dosing depends on it), <b>allergies</b>, key therapies with doses, and trajectory.","<b>Code status is a family conversation:</b> hand over what was discussed with the family, the current status, and any limits agreed — never assumed from the diagnosis.","<b>Contingencies are the point:</b> “if–then” plans for the foreseeable deteriorations (if work of breathing rises → high-flow and reassess; if glucose falls → protocol) with clear escalation triggers.","<b>Use a structure</b> (e.g. I-PASS or SBAR) and close the loop: the receiver synthesizes back, questions are invited, and the handoff happens without interruption for unstable patients.","<b>Update the written record:</b> the spoken handoff and the note must match — discrepancies are found at 3 a.m., not at sign-out."],
+  disc:"Never omit: <b>weight · allergies · code-status discussion · if–then contingencies</b> · Receiver <b>synthesizes back</b>",
+  first:"Hand over contingencies, not just facts: every unstable child leaves sign-out with an if–then plan and a named escalation trigger.",
+  traps:["Handing over “stable asthma, continue nebs” with no weight, no last-dose timing, and no deterioration plan.","Assuming code status from illness severity rather than the documented family discussion.","A handoff with no receiver read-back for a complex or unstable child."],
+  checks:[
+    { stem:"A 3-year-old boy with bronchiolitis is handed over for the night. The sign-out states: “Doing okay on high-flow, feeds paused, will likely improve.” His weight, allergies, and escalation plan are not mentioned.",
+      lead:"Which of the following is the most significant deficiency in this handoff?",
+      opts:["The handoff is too brief","Absence of weight, allergies, and if–then contingencies for deterioration","Failure to include the social history","Use of the term “doing okay”","Absence of the birth history"],
+      ans:1,
+      why:"A safe pediatric handoff must carry <b>weight, allergies, and explicit contingencies</b> — what to do if work of breathing rises or saturations fall on high-flow. Brevity and plain language are virtues, not faults, and social and birth history, while useful context, are not the elements a night team needs to rescue this child safely.",
+      angles:["<b>Contingency quality:</b> pair each if–then with a trigger and an action (“if saturations stay below 90% on current settings → increase support and reassess for escalation”) plus who to call.","<b>Structure:</b> I-PASS and SBAR both force the missing elements — illness severity, summary, action list, contingency, and synthesis by receiver."] },
+    { stem:"The family of a 6-year-old girl with relapsed leukemia has discussed goals of care with the team and agreed on a do-not-attempt-resuscitation order with full other treatment continuing. At handoff, the outgoing resident describes her as “full code, she's a fighter.”",
+      lead:"Which of the following best describes the problem with this handoff?",
+      opts:["Handoffs should not mention code status","The handoff contradicts the documented family discussion of code status","The phrase is too informal for a handoff","Code status is determined by the oncoming team","The family discussion should be repeated nightly"],
+      ans:1,
+      why:"Code status in a handoff must reflect the <b>documented discussion with the family</b> — here, a DNAR order with otherwise full treatment. Describing her as “full code” misrepresents that agreement and risks an unwanted resuscitation attempt. Code status is a required handoff element (the opposite of the first option), and it is set by the patient/family with the team — not reassigned nightly by whoever is oncoming.",
+      angles:["<b>Precision:</b> hand over the exact scope — DNAR with full escalation otherwise is different from comfort-focused care; vague labels (“she's a fighter”) collapse that distinction.","<b>Culture point:</b> character language about families (“fighter,” “difficult”) in handoffs biases the receiving team and is excluded from professional sign-out."] }
+  ] },
+
+{ day:4, title:"Vaccine hesitancy — counsel the concern, not the parent",
+  hook:"Address the specific worry, presumptively recommend, and never debate a parent out of the room — the next visit is also a vaccine visit.",
+  tags:["Section 01 · Communication & documentation"],
+  framework:["<b>Presumptive opening:</b> “Today he's due for three vaccines” outperforms “What would you like to do about vaccines?” — recommendation is the default, questions are welcomed.","<b>Ask about the specific concern:</b> safety, ingredients, timing/number, necessity, a story they've heard — then address that concern with specific evidence, not a generic lecture.","<b>Motivational interviewing:</b> affirm the shared goal (protecting the child), elicit–provide–elicit, and respect autonomy while keeping a clear recommendation on the table.","<b>Use concrete risk framing:</b> disease risk in their child's real life (daycare, travel, a newborn sibling) against the vaccine's known, monitored risks.","<b>Keep the door open:</b> document the discussion, offer written information, revisit at every visit — hesitant parents vaccinate across visits, rarely within one argument."],
+  disc:"Strongest lever: a <b>clear clinician recommendation</b> · Technique: <b>address the named concern specifically</b> · Never: dismiss, shame, or discharge the family for hesitancy",
+  first:"Recommend presumptively, then ask “What questions do you have about them?” — and answer the concern actually raised.",
+  traps:["Opening participatorily (“How do you feel about shots today?”) — it measurably lowers uptake.","Flooding a single concern (e.g. one ingredient) with an unrelated data dump.","Linking vaccines to autism as a debate topic rather than answering with the settled evidence and moving to the parent's real concern."],
+  checks:[
+    { stem:"A mother of a 12-month-old boy declines the MMR vaccine, saying, “I've read it can cause autism, and he's so healthy — I don't want to risk it.”",
+      lead:"Which of the following is the most appropriate response?",
+      opts:["Tell her the claim has been debunked and ask her to sign a refusal form","Acknowledge her goal of protecting him, address the autism concern with the evidence, and clearly recommend vaccination","Agree to delay all vaccines indefinitely to preserve the relationship","Offer to split MMR into separate single-antigen vaccines","Tell her the clinic cannot continue care if she refuses"],
+      ans:1,
+      why:"Effective counseling <b>affirms the shared protective goal, answers the specific concern</b> — large studies find no association between MMR and autism, and the original report was retracted as fraudulent — and keeps a clear recommendation. A form-first dismissal ends the conversation; indefinite delay of all vaccines abandons the recommendation; single-antigen splits are unavailable and would only add visits; and discharging families for hesitancy harms the child and is contrary to pediatric guidance.",
+      angles:["<b>Risk counterweight:</b> pair the vaccine evidence with measles' real risks — pneumonia, encephalitis, and death in about 1–2 per 1000 cases — in a healthy child exactly like hers.","<b>Documentation:</b> record the discussion, the information offered, and the plan to revisit — hesitancy is managed longitudinally, not won in one visit."] },
+    { stem:"A father asks why his 2-month-old daughter needs “so many shots at once” and whether her immune system will be overwhelmed. He is otherwise engaged and up to date on her care.",
+      lead:"Which of the following responses best addresses his concern?",
+      opts:["Explain that infants encounter far more antigens in daily life than in vaccines, and combined visits reduce total stress and delay","Agree to spread the vaccines over six monthly visits","Tell him the schedule is set by the CDC and cannot be discussed","Reassure him without specifics, because detail increases anxiety","Offer to omit the vaccines he is least comfortable with"],
+      ans:0,
+      why:"The overload concern is answered <b>specifically</b>: an infant's immune system handles thousands of environmental antigens daily, vaccines add a tiny fraction, and antibody studies show no overload — while combined visits protect earliest and reduce repeated stress. Spreading the schedule leaves her unprotected in the highest-risk months without evidence of benefit; “because the CDC says so” and content-free reassurance both dodge the actual question, and omitting selected vaccines negotiates away the recommendation.",
+      angles:["<b>Antigen math:</b> modern vaccines contain far fewer antigens than the vaccines of previous decades, despite covering more diseases — purification improved as the schedule grew.","<b>Presumptive close:</b> end with the recommendation in the same sentence as the empathy — “So today we'll protect her against…” keeps default and dialogue together."] }
+  ] },
+
+/* ================= DAY 5 ================= */
+{ day:5, title:"Parental permission, child assent & when assent is overridden",
+  hook:"Parents permit, children assent. Assent is sought from about age 7 — and a child's “no” has rules, not just feelings.",
+  tags:["Section 01 · Professionalism & ethics"],
+  framework:["<b>Parental permission</b> is the legal authorization for a minor's care (informed consent given by the parent/guardian); the child is not the legal decision-maker in most care.","<b>Assent</b> is the child's affirmative agreement, sought when the child is developmentally able to participate — generally from about <b>age 7</b> — after an age-appropriate explanation of what will happen and why.","<b>Soliciting assent well:</b> explain the condition and the intervention in the child's language, assess understanding, and invite questions and a stated preference.","<b>When dissent is overridden:</b> when the intervention is essential and no acceptable alternative exists (life- or health-preserving care), dissent may be overridden — with the reason explained honestly to the child, never by deception.","<b>When dissent binds:</b> for non-urgent or elective interventions with alternatives, a mature child's persistent dissent should usually pause the plan and trigger further discussion, mediation, or ethics input."],
+  disc:"Permission = <b>parent</b> · Assent = <b>child, from ~age 7</b> · Override dissent only for <b>essential care without alternatives</b> — and never lie to do it",
+  first:"Name both layers in the room: “I'll need your permission, and I want to explain it to Maya and hear from her too.”",
+  traps:["Asking a young child to “consent” — consent is legal language; children assent, parents permit.","Tricking or restraining a child for an elective procedure after dissent instead of pausing.","Skipping assent because the parent already agreed — permission does not erase the child's participation."],
+  checks:[
+    { stem:"A 9-year-old boy needs a laceration repaired with sutures. His mother gives permission. The boy, after an age-appropriate explanation, says he does not want the stitches and pulls away, though he is calm enough to talk.",
+      lead:"Which of the following is the most appropriate course of action?",
+      opts:["Proceed immediately, because parental permission is sufficient and assent is irrelevant","Explain, offer comfort measures and choices within the procedure, and seek his assent before proceeding","Cancel the repair entirely because he dissented","Sedate him without discussing it with him","Tell him the repair will not hurt at all"],
+      ans:1,
+      why:"Parental permission authorizes the repair, but the child should still be engaged: explain honestly, offer real choices (positioning, numbing approach, a parent present, distraction), and <b>seek his assent</b>. Permission alone makes assent “irrelevant” only in a narrow legal sense — ethically it is solicited whenever the child can participate. Canceling needed repair for a treatable fear abandons care; un-discussed sedation and a false “won't hurt” promise both violate the honesty assent depends on.",
+      angles:["<b>Override boundary:</b> if a child persistently refuses essential care with no alternative, treatment may proceed over dissent — with honest explanation, least-restrictive comfort, and documentation.","<b>Elective contrast:</b> for a purely elective procedure, persistent dissent from an older child usually pauses the plan for discussion or ethics review."] },
+    { stem:"Parents request that their 6-year-old daughter not be told about a planned blood draw because “she'll only get upset.” The draw is a routine, non-urgent part of her evaluation.",
+      lead:"Which of the following is the most appropriate response?",
+      opts:["Agree to surprise her at the moment of the draw","Explain to the parents why honest, age-appropriate preparation and her assent are sought, and plan the draw with her involved","Ask the child to consent in place of her parents","Refuse to perform the draw","Perform the draw during her next nap without warning"],
+      ans:1,
+      why:"Children are prepared honestly at their developmental level and their <b>assent is solicited</b> — deception (“surprise,” drawing during sleep) destroys trust and makes every later procedure harder, and it is the clinician's role to explain this to parents and plan preparation together. A 6-year-old cannot legally consent in her parents' place, and refusing a needed draw over a communication disagreement harms the child to win an argument.",
+      angles:["<b>Preparation toolkit:</b> honest timing (“after lunch”), a job for the child (holding the bandage), topical anesthetic, and a coping plan chosen with her.","<b>Assent age:</b> assent is generally sought from about age 7, with younger children still prepared and involved in proportion to development."] }
+  ] },
+
+{ day:5, title:"When a minor can consent alone — emergencies & protected services",
+  hook:"Emergency care never waits for permission. STI care, contraception, and substance-use care are protected by state law in most states — know the categories cold.",
+  tags:["Section 01 · Professionalism & ethics"],
+  framework:["<b>Emergency exception:</b> when delay risks serious harm and a parent cannot be reached, treat under implied consent — document the emergency and the attempts to reach the family.","<b>Statutorily protected services:</b> in most states, minors may consent without parental permission for care related to <b>sexually transmitted infections, contraception, pregnancy-related care, and substance use</b> — specifics and ages vary by state law.","<b>Emancipated minors</b> (married, military, living independently and self-supporting, or court-declared) consent as adults; the <b>mature minor doctrine</b> covers some near-adult adolescents in some jurisdictions.","<b>Confidentiality follows consent:</b> where a minor consents alone, the record and billing of that care are protected accordingly — a disclosure through an explanation-of-benefits can silently break it.","<b>Encourage, don't compel:</b> support involving a trusted adult while preserving the legal right when the adolescent declines."],
+  disc:"Always: <b>emergencies</b> · Most states: <b>STI care · contraception · pregnancy care · substance-use care</b> · Rules are <b>state-specific</b> — verify yours",
+  first:"Sort every adolescent request into: emergency (treat), protected service (minor consents — check state law), or general care (parental permission).",
+  traps:["Delaying emergency treatment to locate a parent for permission.","Requiring parental consent for STI testing where state law grants the minor consent — the requirement itself deters care and breaches the statute.","Promising confidentiality without checking how billing or portal access will expose the visit."],
+  checks:[
+    { stem:"A 16-year-old girl comes to the clinic alone requesting testing for sexually transmitted infections after unprotected intercourse. She asks that her parents not be contacted. State law permits minors to consent to STI care.",
+      lead:"Which of the following is the most appropriate action?",
+      opts:["Refuse care until a parent consents","Provide testing and any indicated treatment confidentially, and encourage her to involve a trusted adult","Call her parents before testing because she is a minor","Provide testing but withhold treatment until a parent is informed","Document the visit in a shared family portal note with full detail"],
+      ans:1,
+      why:"Where law grants minors consent for STI care, the clinician <b>provides confidential testing and treatment</b> and encourages — without compelling — adult involvement. Refusing or pre-calling parents violates the statute and deters care; withholding treatment after testing breaks the therapeutic point of the law; and charting in a way that exposes the visit to the family defeats the confidentiality the consent right carries.",
+      angles:["<b>Care bundle:</b> offer pregnancy testing, contraception counseling, HIV and syphilis testing, and expedited partner therapy where legal — a protected visit is a full preventive visit.","<b>Practical confidentiality:</b> check portal proxy access and insurance explanation-of-benefits before promising how private the paperwork will be."] },
+    { stem:"A 10-year-old boy is brought to the emergency department by a babysitter after falling from a tree. He has an open forearm fracture with active bleeding and neurovascular compromise of the hand. His parents are unreachable by phone.",
+      lead:"Which of the following is the most appropriate action?",
+      opts:["Stabilize and treat, including urgent reduction and any emergent surgery, under emergency implied consent","Wait for parental permission before any treatment beyond a dressing","Provide analgesia only until a parent arrives","Transfer him to another hospital where the parents may be reached","Ask the babysitter to sign consent for surgery"],
+      ans:0,
+      why:"A limb-threatening injury is an <b>emergency</b>: treatment — including urgent reduction and emergent surgery — proceeds under implied consent while attempts to reach the parents continue and are documented. Waiting, analgesia-only care, and transfer all trade the child's hand for a signature; a babysitter without legal authority cannot supply the permission the emergency doctrine already provides.",
+      angles:["<b>Documentation:</b> record the emergency, the clinical risk of delay, and each attempt to contact the parents — that record is the legal spine of implied consent.","<b>Scope:</b> the exception covers care needed to address the emergency; unrelated elective care still waits for permission."] }
+  ] },
+
+{ day:5, title:"Child abuse & neglect — sentinel injuries, TEN-4-FACESp, and the duty to report",
+  hook:"A bruise on a baby who can't cruise is a sentinel injury, not a clumsy baby. Report on reasonable suspicion — proof is the investigator's job.",
+  tags:["Section 01 · Professionalism & ethics"], star:true,
+  framework:["<b>Sentinel injuries:</b> visible injuries in a pre-mobile infant (bruise, oral injury, subconjunctival hemorrhage) that precede more serious abuse — any bruise in an infant under ~4–6 months who is not yet cruising demands evaluation.","<b>TEN-4-FACESp:</b> bruising that is concerning at any age — <b>T</b>orso, <b>E</b>ar, <b>N</b>eck in a child ≤4 years; angle of jaw, cheek, eyelid, subconjunctival, patterned bruising; and <b>any bruising in an infant under 4 months</b>.","<b>Abusive head trauma:</b> the triad pattern of subdural hemorrhage, retinal hemorrhages, and encephalopathy in an infant, often with no external marks and a vague history (vomiting, irritability, apnea).","<b>Fracture clues:</b> rib fractures, classic metaphyseal lesions, fractures at differing stages of healing, and any fracture with an implausible or changing mechanism.","<b>Mandatory reporting:</b> clinicians must report <b>reasonable suspicion</b> to child protective services — the threshold is suspicion, not certainty, and reporting is protected; also involve social work and, for injuries, a skeletal survey and ophthalmology as indicated."],
+  disc:"Any bruise <b>&lt;4 months</b> = evaluate · TEN-4-FACESp sites = red flags ≤4 y · Report threshold: <b>reasonable suspicion</b> · AHT triad: <b>subdural + retinal hemorrhages + encephalopathy</b>",
+  first:"On any concerning injury: treat, document verbatim histories separately, photograph and measure, involve social work, report — and do not promise caregivers secrecy about the report process.",
+  traps:["Waiting for “proof” or confronting the caregiver for a confession before reporting — suspicion triggers the duty.","Accepting “he rolled off the couch” for rib fractures or a femur fracture in a non-ambulatory infant.","Missing abusive head trauma because there is no external bruise — the presentation is often just vomiting and irritability."],
+  checks:[
+    { stem:"A 3-month-old boy is brought in for a “red mark” on his cheek noted by his daycare provider. Examination shows a 2-cm bruise on the left cheek. He is not yet rolling. His mother is unsure how it happened. The remainder of the examination is normal.",
+      lead:"Which of the following is the most appropriate next step?",
+      opts:["Reassurance, because the rest of the examination is normal","Evaluation for nonaccidental trauma, including a skeletal survey and a report to child protective services","Reassurance, because the daycare may have caused a minor injury accidentally","A coagulation panel alone, with discharge if normal","Photograph the bruise and recheck in 1 month"],
+      ans:1,
+      why:"<b>Any bruising in a non-mobile infant under 4 months</b> — and cheek bruising at any young age (TEN-4-FACESp) — is a sentinel injury requiring evaluation for nonaccidental trauma: skeletal survey, appropriate laboratory and eye evaluation, social work, and a <b>mandatory report</b> on reasonable suspicion. Reassurance, a coagulation panel alone (bleeding disorders do not explain away the pattern and are checked alongside, not instead), or a month-later recheck each leave an infant at risk of the next, worse injury.",
+      angles:["<b>Skeletal survey role:</b> a full protocol series (not a single “babygram”) detects occult fractures — rib and metaphyseal lesions that date and pattern the abuse.","<b>Communication:</b> inform caregivers neutrally that an evaluation and report are required by law when injuries in young infants can't be explained — without accusing or promising an outcome."] },
+    { stem:"A 7-month-old girl is brought to the emergency department for vomiting and irritability since yesterday. She is lethargic with a bulging anterior fontanelle. There are no external injuries. CT of the head shows bilateral subdural hemorrhages. Fundoscopic examination shows extensive retinal hemorrhages.",
+      lead:"Which of the following is the most likely diagnosis?",
+      opts:["Bacterial meningitis","Abusive head trauma","Congenital coagulopathy","Birth-related hemorrhage","Metabolic bone disease"],
+      ans:1,
+      why:"Subdural hemorrhages with extensive retinal hemorrhages and encephalopathy (lethargy, bulging fontanelle) in an infant, with a nonspecific history and no external trauma, is the classic pattern of <b>abusive head trauma</b>. Meningitis does not produce this imaging and eye pattern; coagulopathy rarely causes retinal hemorrhages of this extent and is evaluated in parallel, not presumed; birth hemorrhages resolve in the first weeks; and metabolic bone disease concerns fractures, not this triad.",
+      angles:["<b>Parallel workup:</b> skeletal survey, coagulation studies, and metabolic review accompany the report — mimics are excluded without delaying protection.","<b>History clue:</b> the absence of a trauma history (or a trivial one) for major intracranial injury is itself characteristic — severe injury with no mechanism offered."] }
+  ] },
+
+{ day:5, title:"Surrogate decision-making — who decides, and what happens in disagreement",
+  hook:"Parents are the default surrogates, deciding by best interest — with the state as backstop when a decision endangers the child.",
+  tags:["Section 01 · Professionalism & ethics"],
+  framework:["<b>Default surrogate:</b> parents or legal guardians decide for the child, presumed to act in the child's <b>best interest</b>, using their values and knowledge of the child.","<b>The child's voice scales with capacity:</b> assent from ~7 years; an adolescent's views carry increasing weight, and in protected services and emancipation, decision rights transfer outright.","<b>Zone of parental discretion:</b> between reasonable options, family values govern — clinicians recommend, families choose; not every suboptimal choice is an override situation.","<b>Harm threshold:</b> when a refusal or demand foreseeably causes serious harm (e.g. refusing life-saving transfusion or insulin), the team escalates — second opinions, ethics consultation, and ultimately court involvement or state custody for the decision.","<b>Disagreement process:</b> clarify facts, elicit the family's reasoning and fears, offer alternatives and time when the clock allows, involve ethics and mediation — coercion and deception are never steps."],
+  disc:"Standard: <b>child's best interest</b> · Parental discretion holds between <b>reasonable options</b> · Override path: <b>ethics → court/state</b> when refusal risks <b>serious harm</b>",
+  first:"Before escalating any disagreement, restate the family's actual concern back to them — most “refusals” are unaddressed fears or misunderstandings.",
+  traps:["Treating any parental choice you wouldn't make as grounds for override — the harm threshold is serious and foreseeable, not suboptimal.","Bypassing discussion by labeling parents “noncompliant.”","Letting an emergency wait on a court process — treat first under the emergency doctrine while the legal path runs."],
+  checks:[
+    { stem:"Parents of a 4-year-old boy with newly diagnosed diabetic ketoacidosis refuse insulin therapy, stating they will treat him with dietary measures at home. He is dehydrated and acidotic but currently stable under observation.",
+      lead:"Which of the following is the most appropriate action?",
+      opts:["Discharge him with dietary instructions as the parents request","Begin insulin while urgently pursuing ethics involvement and court authorization for treatment over parental refusal","Accept the refusal and document informed refusal","Call security to remove the parents","Wait 48 hours to see whether diet improves the acidosis"],
+      ans:1,
+      why:"Refusing insulin in DKA foreseeably causes <b>serious harm or death</b>, crossing the harm threshold: treat the child while urgently engaging ethics and the court/state process to authorize care over refusal. Discharge or documented refusal would make the team complicit in a lethal omission; removing the parents addresses nothing; and 48 hours of untreated DKA is the harm itself, not a compromise.",
+      angles:["<b>Best-interest standard:</b> surrogates decide by the child's best interest — when a decision abandons it at this magnitude, the state acts as backstop (parens patriae).","<b>Communication first, in parallel:</b> elicit what drives the refusal (fear of injections, prior experiences) — many escalations resolve once the real concern is treated alongside the child."] },
+    { stem:"Parents of a 9-year-old girl with a low-grade extremity tumor must choose between two accepted surgical approaches with different trade-offs in function and recurrence risk. The team slightly favors one; the parents, after informed discussion, choose the other.",
+      lead:"Which of the following is the most appropriate action?",
+      opts:["Seek a court order for the team's preferred approach","Support the parents' choice within the zone of parental discretion, documenting the informed discussion","Refuse to participate in the less-preferred operation","Insist the child decide alone","Delay surgery indefinitely until the parents agree with the team"],
+      ans:1,
+      why:"Between two <b>reasonable, accepted options</b>, the choice sits in the zone of parental discretion — informed parents decide by their values, and the team supports and documents it. Courts are for decisions crossing the harm threshold, not for resolving equipoise; the child's assent is sought and her views weighed, but a 9-year-old does not decide alone; and refusal to participate or indefinite delay punishes a legitimate choice.",
+      angles:["<b>Assent's role here:</b> her preferences about function, appearance, and sport are elicited and genuinely inform the family discussion — assent informs without transferring the legal decision.","<b>Documentation:</b> record options, trade-offs discussed, the family's reasoning, and the child's stated views — the note is the evidence the process was shared decision-making."] }
+  ] },
+
+{ day:5, title:"The medical home & care coordination for complex children",
+  hook:"For a child with five specialists and a feeding tube, coordination is the treatment: one home base that holds the whole plan.",
+  tags:["Section 01 · Professionalism & ethics"],
+  framework:["<b>Medical home:</b> a primary-care base that is accessible, continuous, comprehensive, family-centered, coordinated, compassionate, and culturally effective — the hub for every child's care, most critically for children with medical complexity.","<b>Care coordination:</b> a shared, written care plan; reconciled medication and equipment lists; a designated coordinator; and planned communication between primary care, subspecialists, therapists, school, and community services.","<b>Community resources are clinical tools:</b> early intervention, school-based services (IEP/504), respite, home nursing, nutrition and transport support — prescribing them is part of the plan.","<b>Transitions are the danger points:</b> hospital-to-home, new diagnoses, and adolescence-to-adult care each need explicit handover of the shared plan.","<b>Family as partner:</b> caregivers of complex children hold irreplaceable expertise about their child — the care plan is co-authored, and caregiver capacity is assessed, not assumed."],
+  disc:"Hub: <b>primary-care medical home</b> · Artifact: <b>one shared care plan</b> · Highest-risk moments: <b>transitions of care</b>",
+  first:"For every complex child, answer three questions: who coordinates, where is the shared plan, and what happens at the next transition?",
+  traps:["Letting subspecialty fragmentation set the plan — five correct partial plans can sum to one unsafe whole (interactions, duplicated tests, contradictory instructions).","Discharging a technology-dependent child without confirming home nursing, equipment, and caregiver training.","Treating school and early-intervention services as “social extras” rather than prescribed components of care."],
+  checks:[
+    { stem:"A 3-year-old boy with cerebral palsy, a gastrostomy tube, and epilepsy is followed by neurology, gastroenterology, orthopedics, and physical therapy. His mother reports receiving conflicting feeding instructions from two services and carries a folder of uncoordinated visit notes.",
+      lead:"Which of the following is the most appropriate intervention?",
+      opts:["Advise her to follow the most recent instruction each time","Establish a medical home with a shared written care plan and a designated care coordinator","Reduce his follow-up to a single subspecialist","Ask her to summarize each visit for the other services herself","Schedule all subspecialty visits on the same day without a shared plan"],
+      ans:1,
+      why:"Fragmented subspecialty care is repaired by a <b>medical home</b>: a coordinating primary-care base holding one shared, written care plan with a named coordinator who reconciles instructions across services. “Most recent wins” institutionalizes contradiction; one subspecialist cannot cover this child's needs; making the mother the integration engine is the failure being described; and same-day scheduling without a shared plan only synchronizes the fragmentation.",
+      angles:["<b>Care-plan contents:</b> problem list, medications with doses, equipment, feeding plan, emergency action plans (e.g. seizure rescue), and each service's role and contact.","<b>School link:</b> coordination extends to early intervention and school services — therapy and education plans are part of the same document set."] },
+    { stem:"A 15-year-old girl with spina bifida, a ventriculoperitoneal shunt, and neurogenic bladder has been followed in a pediatric multidisciplinary clinic since infancy. She will age out of the clinic at 18.",
+      lead:"Which of the following is the most important element of her ongoing care planning at this visit?",
+      opts:["Reassurance that adult services will contact her","A structured transition plan to adult providers, begun now, with transfer of a portable medical summary","Immediate transfer to an adult clinic at this visit","Reducing her subspecialty follow-up because she is stable","Advising her to coordinate her own records at age 18"],
+      ans:1,
+      why:"Aging out of pediatric care is a high-risk transition: a <b>structured transition plan begun years ahead</b> — readiness skills, identified adult providers, and a portable medical summary — prevents the loss-to-follow-up that harms young adults with complexity. Passive reassurance, abrupt transfer at 15, tapering needed follow-up, and handing an adolescent sole responsibility for records each reproduce the known failure modes of unplanned transition.",
+      angles:["<b>Self-management skills:</b> transition readiness includes ordering supplies, booking appointments, and knowing her shunt symptoms — taught progressively, not at the farewell visit.","<b>Emergency summary:</b> a one-page portable summary (shunt type, bladder program, allergies, baseline function) travels with her across every new system."] }
+  ] },
+
+/* ================= DAY 6 ================= */
+{ day:6, title:"Disparities & social determinants — when the plan has to change",
+  hook:"Race, income, geography, language, and coverage measurably change child outcomes — and each one, when found, changes the clinical plan, not just the note.",
+  tags:["Section 01 · Professionalism & ethics"],
+  framework:["<b>Know the pattern:</b> child health outcomes — asthma control, obesity, injury, immunization, developmental referral, mortality — differ by race, ethnicity, socioeconomic status, and geography, driven by access, environment, exposure, and structural factors, not biology.","<b>Screen for the drivers:</b> food insecurity, housing instability, transport, pharmacy access, health literacy, language, and insurance gaps — with validated questions and without stigma.","<b>Change the plan, concretely:</b> choose medications the family can obtain, schedule around transport and work, use professional interpreters, connect food and housing resources, and simplify regimens when complexity is the barrier.","<b>Language is safety:</b> a professional interpreter for every substantive discussion — never a child or family member — for history, consent, and teaching.","<b>Audit your own defaults:</b> pain treatment, referral thresholds, and abuse-reporting decisions are documented sites of differential treatment — deliberate, criteria-based decisions are the countermeasure."],
+  disc:"Find → <b>change the plan</b> (drug choice, timing, follow-up route, resources) · Interpreter: <b>professional, always</b> · Screen: <b>food, housing, transport, coverage, literacy</b>",
+  first:"Ask about food, transport, and medication cost as routinely as allergies — then document what you changed because of the answers.",
+  traps:["Recording “social issues” without altering drug choice, follow-up interval, or referrals — a determinant noted is not a determinant addressed.","Using a child or sibling as interpreter for consent or discharge teaching.","Explaining a family's missed appointments as noncompliance before checking transport, work schedules, and coverage lapses."],
+  checks:[
+    { stem:"An 8-year-old boy with persistent asthma has had three emergency visits in 6 months. His mother reports his controller inhaler “ran out” and the pharmacy is two bus rides away; the family recently lost insurance coverage for 2 months. He has had no controller medication during that period.",
+      lead:"Which of the following is the most appropriate action in addition to treating his asthma?",
+      opts:["Document nonadherence and reinforce the importance of the controller","Address access directly: restore coverage, choose an obtainable controller, arrange pharmacy delivery or a nearer pharmacy, and connect social-work resources","Shorten the visit to focus only on the acute treatment","Advise the mother to purchase the inhaler without a prescription plan","Discharge from the practice for repeated emergency use"],
+      ans:1,
+      why:"The exacerbations track a <b>determinant, not a behavior</b>: lost coverage and pharmacy distance removed the controller. The plan must change — coverage restoration, an obtainable formulation, delivery or nearer pharmacy, and social-work connection — alongside asthma care. Labeling nonadherence misdiagnoses the cause; ignoring access in a shortened visit guarantees the fourth emergency visit; and neither informal purchasing advice nor discharge treats a systems failure.",
+      angles:["<b>Pattern knowledge:</b> asthma morbidity concentrates in low-income urban children through exactly these mechanisms — housing exposures, pharmacy deserts, coverage churn.","<b>Visit design:</b> longer controller supplies, synchronized refills, and school-nurse-supervised therapy are plan-level fixes worth more than repeated education."] },
+    { stem:"A Spanish-speaking mother brings her 5-year-old daughter for preoperative consent for tonsillectomy. Her 14-year-old son, who speaks English, offers to interpret. No professional interpreter is immediately in the room.",
+      lead:"Which of the following is the most appropriate action?",
+      opts:["Accept the son's offer to interpret the consent","Use a professional interpreter (in person or by phone/video) for the consent discussion","Proceed with the mother's limited English, supplemented by gestures","Postpone the consent discussion indefinitely","Ask the son to interpret only the risks section"],
+      ans:1,
+      why:"Consent requires a <b>professional interpreter</b> — accuracy, completeness, confidentiality, and the mother's freedom to ask questions all fail with a child interpreter, who also should never carry his sister's surgical risks. Limited-English consent with gestures is not informed consent, and postponement is unnecessary when phone or video interpretation is immediately available.",
+      angles:["<b>Scope:</b> the same standard covers history-taking, discharge instructions, and teach-back — not consent alone.","<b>Documentation:</b> record the interpreter's use (and ID/method) in the note for any interpreted consent or teaching."] }
+  ] },
+
+{ day:6, title:"The CBC in a child — age-specific ranges or nonsense",
+  hook:"A newborn's hemoglobin would hospitalize an adult; a toddler's lymphocyte predominance would panic one. Read the CBC against the child's age first.",
+  tags:["Section 07 · Interpret independently"], star:true,
+  framework:["<b>Ranges move with age:</b> hemoglobin is high at birth (~14–22 g/dL), falls to a physiologic nadir at ~2 months (term infants ~9–11), then climbs through childhood; WBC ranges are wider and higher in infants than adults.","<b>Differential flips:</b> neutrophils predominate at birth, then <b>lymphocytes predominate from infancy through about age 4–6</b>, when the adult neutrophil pattern returns — a “high lymphocyte percentage” in a toddler is usually normal.","<b>Leukocytosis differential:</b> bacterial infection, inflammation, stress/demargination, steroids; in children also consider leukemia when accompanied by cytopenias, blasts, or systemic signs.","<b>Leukopenia differential:</b> viral infection (commonest), drug effect, marrow suppression, immune neutropenia of childhood — interpret with the absolute neutrophil count, not the percentage.","<b>Eosinophilia differential:</b> atopy and allergy, drug reactions, parasitic infection (tissue helminths especially, with travel/exposure history), and hypereosinophilic conditions at the extreme."],
+  disc:"Physiologic nadir: <b>~2 months</b> · Lymphocytes predominate: <b>infancy to ~4–6 y</b> · Neutropenia severity = <b>ANC</b>, not % · Eosinophilia: think <b>atopy, drugs, parasites</b>",
+  first:"Before reacting to any CBC value, state the child's age and the age-specific range out loud — half of pediatric CBC “abnormalities” die there.",
+  traps:["Calling physiologic anemia of infancy at 2 months iron deficiency and treating without checking the story (term infant, normal at birth, expected nadir).","Reading a toddler's 65% lymphocytes as a viral alert — it is the normal pattern for age.","Judging neutropenia by percentage instead of calculating the ANC (WBC × neutrophil fraction)."],
+  checks:[
+    { stem:"A 3-year-old boy has a CBC drawn during an evaluation for a viral illness. The WBC count is 9,000/µL with 68% lymphocytes, 24% neutrophils, and a hemoglobin of 12.1 g/dL. The laboratory flags the lymphocyte percentage as high using adult reference ranges.",
+      lead:"Which of the following is the most appropriate interpretation?",
+      opts:["Abnormal — suggests a lymphoproliferative disorder","Abnormal — suggests an acute bacterial infection","Normal for age — lymphocytes predominate in young children","Abnormal — suggests immunodeficiency","Normal only if the child is febrile"],
+      ans:2,
+      why:"From infancy until about age 4–6, <b>lymphocytes normally predominate</b> — 68% lymphocytes with a normal total WBC and hemoglobin in a 3-year-old is an age-appropriate differential, and the adult flag is the artifact. There is no cytopenia, blast report, or WBC elevation to suggest proliferation or bacterial infection, and immunodeficiency is not read off a normal differential.",
+      angles:["<b>ANC calculation:</b> his ANC is 9,000 × 0.24 ≈ 2,160/µL — comfortably normal; severity of neutropenia is always judged on the ANC, never the percentage.","<b>Crossover timing:</b> neutrophils regain predominance around age 4–6 — the same 68% lymphocytes at age 10 would deserve a second look."] },
+    { stem:"A 2-month-old term girl is seen for a well visit. A CBC shows a hemoglobin of 9.8 g/dL. She was born after an uncomplicated pregnancy, is exclusively breastfed, growing well, and has a normal examination. Her newborn hemoglobin was normal.",
+      lead:"Which of the following is the most likely explanation?",
+      opts:["Iron deficiency anemia","Physiologic anemia of infancy","Hemolytic anemia","Anemia of chronic disease","Occult blood loss"],
+      ans:1,
+      why:"A term infant's hemoglobin falls after birth as erythropoietin drops and fetal cells turn over, reaching a <b>physiologic nadir of about 9–11 g/dL at 6–12 weeks</b> — 9.8 at 2 months in a thriving term infant is that nadir. Iron deficiency at 2 months in a term infant is unlikely (iron stores from birth cover the first months); hemolysis and blood loss would carry other findings (jaundice, reticulocytosis, pallor, poor growth); and chronic disease has no substrate here.",
+      angles:["<b>Contrast — preterm:</b> the nadir comes earlier and lower in preterm infants (“anemia of prematurity”) because stores are smaller and sampling losses larger.","<b>When the nadir isn't:</b> hemoglobin below ~9 at the nadir, symptoms, or a falling trajectory beyond 3 months without recovery restarts the anemia evaluation."] }
+  ] },
+
+{ day:6, title:"Electrolytes, renal & liver tests, and the blood gas",
+  hook:"Read the gas in order — pH, CO₂, bicarbonate — and every electrolyte against the age of the child in front of you.",
+  tags:["Section 07 · Interpret independently"],
+  framework:["<b>Blood gas sequence:</b> pH (acidemia/alkalemia) → PaCO₂ (respiratory component) → HCO₃⁻ (metabolic component) → check compensation: does the secondary change fit the expected range, or is there a second disorder?","<b>Anion gap:</b> Na − (Cl + HCO₃); an elevated gap in a child suggests lactate (shock, sepsis), ketoacids (DKA), renal failure, or ingestions — a normal-gap acidosis points to diarrhea (GI bicarbonate loss) or renal tubular acidosis.","<b>Renal tests by age:</b> creatinine is low in young children (small muscle mass) — a “normal adult” creatinine of 1.0 in a toddler is markedly abnormal; newborn creatinine reflects the mother's for the first days.","<b>Liver tests:</b> pattern-read them — hepatocellular (transaminases) vs cholestatic (bilirubin, alkaline phosphatase, GGT); alkaline phosphatase is physiologically high in growing children; isolated unconjugated hyperbilirubinemia in a well adolescent suggests Gilbert syndrome.","<b>Age norms elsewhere:</b> infant bicarbonate runs slightly lower than adult values, and glucose thresholds for concern are lower and more urgent in neonates."],
+  disc:"Gap: <b>Na − (Cl + HCO₃)</b> · Normal-gap acidosis in a child: think <b>diarrhea</b> · Toddler creatinine <b>1.0 = abnormal</b> · ALP is <b>high in growing bones</b> — normal",
+  first:"On any panel, do three passes: gas in sequence, gap calculated, and every value re-checked against age-specific norms before calling it abnormal.",
+  traps:["Missing a mixed disorder by stopping at the first abnormal value — compensation that overshoots or undershoots means two processes.","Calling a toddler's creatinine of 0.9 “normal” off the adult range printed on the report.","Interpreting a high alkaline phosphatase in a growing child as liver disease without checking the pattern (GGT and bilirubin)."],
+  checks:[
+    { stem:"A 5-year-old boy with 3 days of profuse watery diarrhea has the following results: sodium 138 mEq/L, chloride 112 mEq/L, bicarbonate 14 mEq/L, and arterial pH 7.28 with PaCO₂ 30 mm Hg.",
+      lead:"Which of the following best characterizes his acid–base disorder?",
+      opts:["High-anion-gap metabolic acidosis","Normal-anion-gap metabolic acidosis with respiratory compensation","Respiratory acidosis with metabolic compensation","Metabolic alkalosis","Mixed respiratory and metabolic alkalosis"],
+      ans:1,
+      why:"The gap is 138 − (112 + 14) = <b>12, normal</b> — a normal-anion-gap (hyperchloremic) metabolic acidosis, the signature of <b>GI bicarbonate loss in diarrhea</b>, with appropriate respiratory compensation (PaCO₂ appropriately low). A high-gap picture would need a gap well above the normal range; the pH and bicarbonate exclude respiratory acidosis and any alkalosis.",
+      angles:["<b>Compensation check:</b> Winter's formula (expected PaCO₂ = 1.5 × HCO₃ + 8 ± 2 ≈ 29 ± 2) — his 30 fits, so no second disorder is hiding.","<b>Other normal-gap causes in children:</b> renal tubular acidosis and early renal failure — the diarrhea history makes GI loss the working cause here."] },
+    { stem:"A 2-year-old girl is evaluated after an ingestion scare that proves unfounded. Her creatinine returns at 0.9 mg/dL and is reported within the laboratory's adult reference range. Her examination and urinalysis are normal.",
+      lead:"Which of the following is the most appropriate interpretation of this creatinine?",
+      opts:["Normal for age","Elevated for a 2-year-old and requiring follow-up","Reassuring only because the urinalysis is normal","An indication for immediate dialysis","A laboratory error to be ignored"],
+      ans:1,
+      why:"Creatinine scales with muscle mass: a healthy 2-year-old's creatinine is roughly <b>0.3–0.5 mg/dL</b>, so 0.9 is <b>elevated for age</b> despite sitting inside the adult range and warrants follow-up and evaluation. The normal urinalysis does not neutralize it, dialysis is not remotely indicated for this value alone, and dismissing an age-inappropriate value as error repeats the mistake the question is built on.",
+      angles:["<b>Newborn caveat:</b> in the first days of life, creatinine reflects maternal renal function — a newborn's “normal” value is read against the mother's and the day of life.","<b>Estimation:</b> pediatric GFR is estimated with height-based formulas (e.g. bedside Schwartz) — another reason the child's height belongs in the renal assessment."] }
+  ] },
+
+{ day:6, title:"Urinalysis & urine culture — contamination vs true infection",
+  hook:"A bag specimen grows whatever it touches. Pyuria plus a properly collected culture is the diagnosis; a positive bag is a hypothesis.",
+  tags:["Section 07 · Interpret independently"],
+  framework:["<b>Collection method is destiny:</b> catheterized or suprapubic specimens are diagnostic; clean-catch is acceptable in toilet-trained children; <b>bag specimens</b> have high contamination rates — a negative bag is useful, a positive bag needs confirmation.","<b>Urinalysis signals:</b> pyuria (WBCs / leukocyte esterase) and bacteriuria support infection; <b>nitrites</b> are specific but insensitive in children (frequent voiding gives bacteria too little time to convert nitrate).","<b>Culture thresholds:</b> a true UTI pairs pyuria/inflammation with a single organism at threshold counts that depend on method (e.g. ≥50,000 CFU/mL by catheterization with pyuria).","<b>Mixed growth = contamination</b> until proven otherwise: multiple organisms, squamous epithelial cells, and growth without pyuria all point to the collection, not the bladder.","<b>Asymptomatic bacteriuria</b> (positive culture, no pyuria, no symptoms) is generally not treated in children — treating it selects resistance without benefit."],
+  disc:"Bag positive → <b>confirm by catheter</b> · UTI = <b>pyuria + single organism at threshold</b> · Nitrites: <b>specific, insensitive</b> in children · No pyuria + no symptoms = <b>don't treat</b>",
+  first:"Before reading any urine result, ask how it was collected — the method grades the result before the numbers do.",
+  traps:["Treating a bag-specimen culture growing mixed flora in a well child.","Excluding UTI because nitrites are negative in a frequently voiding toddler.","Calling asymptomatic bacteriuria a UTI and starting antibiotics."],
+  checks:[
+    { stem:"An 8-month-old girl has a fever without a source. A bag urine specimen grows 3 organisms at low colony counts. The urinalysis shows no white blood cells and negative leukocyte esterase and nitrites.",
+      lead:"Which of the following is the most appropriate next step?",
+      opts:["Start antibiotics for a urinary tract infection","Obtain a catheterized specimen for urinalysis and culture","Reassure and send home without further urine testing","Repeat the bag specimen","Start antibiotics while awaiting a blood culture"],
+      ans:1,
+      why:"A <b>bag specimen with mixed low-count growth and no pyuria is contamination</b> — it neither diagnoses nor excludes UTI in a febrile infant. The next step is a <b>catheterized specimen</b> (urinalysis and culture) on which decisions can rest. Treating the bag result medicates a collection artifact, repeating the bag reproduces it, and abandoning urine testing in a febrile 8-month-old without a source misses the commonest occult bacterial infection at this age.",
+      angles:["<b>Negative-bag value:</b> a bag specimen that is entirely negative has good negative predictive value — the bag fails upward (false positives), not downward.","<b>Diagnosis standard:</b> UTI requires inflammation (pyuria) plus a single uropathogen at method-appropriate counts — culture alone never suffices."] },
+    { stem:"A 4-year-old girl is seen for dysuria and frequency for 2 days. A clean-catch urinalysis shows 25 WBCs per high-power field, positive leukocyte esterase, negative nitrites, and many bacteria. Culture grows a single organism, E. coli, at 100,000 CFU/mL.",
+      lead:"Which of the following best interprets these results?",
+      opts:["Contamination, because nitrites are negative","True urinary tract infection","Asymptomatic bacteriuria","Viral cystitis","Normal urinalysis for age"],
+      ans:1,
+      why:"Symptoms plus <b>pyuria plus a single uropathogen at 100,000 CFU/mL</b> is a true UTI. Negative nitrites do not argue against it — nitrite conversion needs bladder dwell time that a frequently voiding, symptomatic child does not give, making nitrites insensitive in children. Contamination grows mixed flora without this inflammatory picture; asymptomatic bacteriuria by definition has no symptoms or pyuria; and none of these values is normal.",
+      angles:["<b>Imaging question:</b> after a first febrile UTI in a young child, renal and bladder ultrasound is the usual first study; recurrent or atypical courses change the imaging plan.","<b>Organism pattern:</b> a single E. coli dominates pediatric UTI — multiple organisms or skin flora should always re-raise the contamination question."] }
+  ] },
+
+{ day:6, title:"The pediatric chest radiograph — five reads",
+  hook:"Pneumonia, bronchiolitis, foreign body, pneumothorax, cardiac silhouette — and the thymus, which is not a mass.",
+  tags:["Section 07 · Interpret independently"],
+  framework:["<b>Systematic pass:</b> inspiration and rotation first (a poor film manufactures disease), then airways, lungs, pleura, heart and mediastinum, bones and soft tissues.","<b>Pneumonia:</b> focal lobar consolidation with air bronchograms suggests bacterial disease; diffuse perihilar streaking with hyperinflation fits viral/atypical patterns — round pneumonia is a pediatric variant in young children.","<b>Bronchiolitis pattern:</b> hyperinflation, flattened diaphragms, peribronchial cuffing, patchy atelectasis — a clinical diagnosis the film supports but doesn't make.","<b>Foreign body:</b> often a normal inspiratory film — look for unilateral air trapping or hyperlucency, best shown on expiratory or lateral decubitus views (the dependent lung that won't deflate).","<b>Cardiac silhouette & thymus:</b> cardiomegaly and abnormal contours (boot-shaped in tetralogy, egg-on-a-string in transposition) matter; the normal thymus makes a wide mediastinum in infants and shows a sail sign — do not call it a mass."],
+  disc:"Foreign body: <b>air trapping</b>, expiratory/decubitus views · Infant wide mediastinum: think <b>thymus first</b> · Boot-shaped heart: <b>tetralogy of Fallot</b>",
+  first:"Judge film quality (inspiration, rotation) before pathology, and always ask what the film cannot show — an early foreign body hides on inspiration.",
+  traps:["Calling the normal thymic shadow a mediastinal mass in a well infant.","Excluding a foreign body because the inspiratory film is normal — air trapping is an expiratory finding.","Missing hyperinflation as the bronchiolitis signature while hunting for consolidation."],
+  checks:[
+    { stem:"A 2-year-old boy is brought in after a choking episode while eating peanuts yesterday. He now has a monophonic wheeze over the right chest and decreased air entry on the right. An inspiratory chest radiograph is normal.",
+      lead:"Which of the following is the most appropriate next step?",
+      opts:["Reassurance, because the radiograph is normal","Expiratory or lateral decubitus imaging to look for air trapping, with bronchoscopy if indicated","A course of inhaled bronchodilators and discharge","Chest CT as the only possible next study","Reassurance because peanuts do not lodge in airways"],
+      ans:1,
+      why:"A choking episode with unilateral wheeze and reduced air entry is an <b>inhaled foreign body</b> until disproven — and the inspiratory film is often normal. Expiratory or decubitus views reveal unilateral <b>air trapping</b> (the obstructed side stays inflated), and bronchoscopy both confirms and treats. Reassurance off a normal inspiratory film is the classic miss; bronchodilators do not move a peanut; CT is not the required gateway when the history and exam already mandate action.",
+      angles:["<b>Decubitus logic:</b> place the suspect side down — a normal dependent lung deflates; one that stays lucent and inflated is trapping air.","<b>Object pattern:</b> organic material (peanuts) swells and inflames, worsening obstruction over hours — the “he seemed better, then worse” arc fits."] },
+    { stem:"A 3-month-old girl has a chest radiograph for a cough. She is well and afebrile. The film shows a prominent wide mediastinal shadow with a smooth, wavy right border. The lungs are clear and the cardiac size is normal.",
+      lead:"Which of the following is the most likely explanation for the mediastinal shadow?",
+      opts:["Anterior mediastinal tumor","Thymic shadow, a normal finding in infancy","Lymphadenopathy from infection","Cardiomegaly","Aortic arch anomaly"],
+      ans:1,
+      why:"A wide mediastinum with a wavy or sail-shaped border in a well infant is the <b>normal thymus</b>, prominent in the first years of life. Tumors and significant lymphadenopathy are uncommon explanations in a well, afebrile infant with clear lungs and would usually bring symptoms or other findings; cardiac size is stated normal, and an arch anomaly does not produce this smooth anterior shadow pattern.",
+      angles:["<b>Sail sign:</b> the right thymic lobe's triangular, sail-like edge is the textbook normal variant — named so it is recognized, not resected.","<b>Thymus behavior:</b> it shrinks with acute illness and steroids and regrows after — a changing mediastinal width across films can be thymic, not pathologic."] }
+  ] },
+
+/* ================= DAY 7 ================= */
+{ day:7, title:"The skeletal survey — reading for abuse, knowing when to order it",
+  hook:"A protocol series, not a babygram: rib fractures and corner fractures hide where a single film never looks.",
+  tags:["Section 07 · Interpret independently"],
+  framework:["<b>What it is:</b> a standardized series of dedicated radiographs of the entire skeleton (skull, spine, chest, pelvis, and each limb) performed when physical abuse is suspected — particularly in children under 2 years with concerning injuries.","<b>High-specificity findings:</b> posterior rib fractures, classic metaphyseal (corner/bucket-handle) lesions, scapular and spinous-process fractures, and fractures at multiple stages of healing.","<b>Lower-specificity findings</b> (common in accidental trauma too): clavicle fractures, long-bone shaft fractures in ambulatory children, simple linear skull fractures.","<b>Follow-up survey:</b> a repeat limited survey at about 2 weeks reveals healing fractures (callus) invisible on the first pass — a negative initial survey with persisting concern is not the end.","<b>Differentials to test:</b> osteogenesis imperfecta, rickets/metabolic bone disease, birth trauma, and normal variants — evaluated with history, exam, and labs alongside, never as a reason to skip the survey or the report."],
+  disc:"Order in: <b>&lt;2 y with concerning injury</b> · Highest specificity: <b>posterior rib + metaphyseal corner</b> fractures · Negative first pass + concern → <b>follow-up survey ~2 weeks</b>",
+  first:"Order the full protocol series and say why out loud: occult fractures change both the medical plan and the child's safety plan.",
+  traps:["Ordering a single “babygram” — one exposure of the whole infant lacks the detail to find metaphyseal and rib lesions.","Letting a normal initial survey close the question when the index injury itself was unexplained.","Attributing patterned fractures to rickets or OI without the corroborating exam, labs, and history those diagnoses require."],
+  checks:[
+    { stem:"A 5-month-old boy is evaluated for a bruise on the ear. A skeletal survey is performed and shows posterior rib fractures at two levels with callus formation, plus a metaphyseal corner fracture of the distal femur. No history of trauma is offered.",
+      lead:"Which of the following best interprets these findings?",
+      opts:["Findings typical of normal handling","Findings highly specific for inflicted injury","Findings diagnostic of osteogenesis imperfecta","Findings consistent with birth trauma","Findings that require no further action because they are healing"],
+      ans:1,
+      why:"<b>Posterior rib fractures and classic metaphyseal lesions</b> are among the most specific radiographic findings for inflicted injury — posterior ribs fracture by AP compression (squeezing), and corner fractures by traction/torsion on a limb; callus shows they are not new, and no mechanism is offered. Normal handling does not generate them; osteogenesis imperfecta is a clinical-genetic diagnosis not made from this pattern alone; birth trauma does not explain healing rib fractures at 5 months; and “healing” describes chronicity, not safety.",
+      angles:["<b>Why posterior ribs:</b> the lever mechanics of squeezing the infant chest fracture ribs at their posterior necks — a location accidental trauma rarely produces.","<b>Next steps bundle:</b> report to child protective services, social work, ophthalmology for retinal examination, and evaluation of siblings — the survey is one component of the protection plan."] },
+    { stem:"A 14-month-old girl is seen after reportedly falling from a couch. She has a swollen thigh with a femoral shaft fracture. A skeletal survey shows no other fractures. The history is consistent in two tellings and she is developmentally cruising but not walking.",
+      lead:"Which of the following is the most appropriate interpretation and plan?",
+      opts:["The normal survey excludes abuse, so no further evaluation is needed","The fracture still requires evaluation in context — a femur fracture in a non-ambulatory child often prompts a full abuse evaluation despite a negative survey","Femur fractures are always accidental in toddlers","The survey should be repeated weekly until a fracture is found","Discharge without social-work involvement in all cases"],
+      ans:1,
+      why:"A <b>femur fracture in a child who is not yet walking</b>, attributed to a low couch fall, is itself a concerning mechanism — the negative survey lowers but does not erase that concern, and the case still warrants the full contextual evaluation (detailed history, exam, social work, and a report if suspicion stands). A survey is one test with imperfect sensitivity — early fractures can be occult until callus forms — femur fractures are not “always accidental,” and repeating surveys weekly or bypassing social work in every case are both distortions of the protocol.",
+      angles:["<b>Follow-up survey logic:</b> when concern persists, one follow-up survey at ~2 weeks catches fractures that declare themselves through healing — a single planned repeat, not weekly repetition.","<b>Mechanism plausibility:</b> match the injury to developmental capability — a non-walking infant cannot generate a femur fracture in a short couch fall the way a running toddler can."] }
+  ] },
+
+{ day:7, title:"Weight-based dosing — mg/kg, maximums, and the independent check",
+  hook:"Dose = mg/kg × kg, capped at the adult maximum. Then a second person — or a second calculation — verifies it before it is ordered.",
+  tags:["Section 07 · Interpret independently"], star:true,
+  framework:["<b>The formula:</b> prescribed dose (mg/kg) × actual weight (kg) = dose; check it against the <b>maximum single and daily dose</b> (the adult cap) — whichever is lower governs.","<b>Acetaminophen:</b> 10–15 mg/kg/dose every 4–6 hours; maximum 75 mg/kg/day (and not more than the adult ceiling).","<b>Ibuprofen:</b> 5–10 mg/kg/dose every 6–8 hours; maximum 40 mg/kg/day; avoid under 6 months of age.","<b>Verify independently:</b> every calculation is re-derived by a second clinician or recalculated from scratch before ordering — read-back of your own arithmetic is not verification.","<b>Measure liquids in mL</b> with an oral syringe; write doses in mg (with the mL volume alongside for liquid formulations) and never use trailing zeros or naked decimal points."],
+  disc:"Acetaminophen: <b>10–15 mg/kg q4–6h, max 75 mg/kg/day</b> · Ibuprofen: <b>5–10 mg/kg q6–8h, max 40 mg/kg/day, not &lt;6 mo</b> · Always: <b>cap at adult max + independent check</b>",
+  first:"Write the three numbers every time: mg/kg ordered, weight in kg, calculated dose — then verify before signing.",
+  traps:["Dosing from a weight recorded in pounds without converting — a 2.2-fold overdose.","Exceeding the acetaminophen daily maximum by stacking scheduled doses with a combination cold product that also contains it.","Approving your own calculation as its “check.”"],
+  checks:[
+    { stem:"A 4-year-old boy weighing 18 kg needs acetaminophen for fever. The order set offers 15 mg/kg per dose every 6 hours as needed.",
+      lead:"Which of the following is the correct single dose, and does a schedule of 4 doses in 24 hours stay within the daily maximum?",
+      opts:["180 mg per dose; 4 doses exceed the daily maximum","270 mg per dose; 4 doses (1080 mg) stay within the 75 mg/kg/day maximum of 1350 mg","360 mg per dose; 4 doses stay within the maximum","90 mg per dose; any schedule is acceptable","540 mg per dose; the maximum does not apply to children"],
+      ans:1,
+      why:"15 mg/kg × 18 kg = <b>270 mg per dose</b>; four doses = 1080 mg, which is within the daily maximum of 75 mg/kg/day × 18 = <b>1350 mg</b>. The 180 mg option uses 10 mg/kg (a valid per-dose range value but not the ordered 15) and then misjudges the ceiling; 360 mg implies 20 mg/kg, above the per-dose range; 90 mg is 5 mg/kg, a subtherapeutic underdose; and 540 mg with “no maximum” discards the cap that defines safe pediatric dosing.",
+      angles:["<b>Hidden-source trap:</b> recheck the daily total whenever a combination product containing acetaminophen is added — maxima are breached by accumulation, not single doses.","<b>Formulation step:</b> at 160 mg/5 mL, 270 mg ≈ 8.4 mL — state the volume in mL and dispense an oral syringe with the dose marked."] },
+    { stem:"A medical student calculates ibuprofen for a 12-kg toddler as “10 mg/kg × 12 kg = 120 mg every 6 hours.” Before the order is signed, the resident asks how it was verified.",
+      lead:"Which of the following describes the required verification step?",
+      opts:["The student re-reads the same calculation","An independent recalculation by a second clinician from the original mg/kg order and weight","Confirmation that the dose “sounds about right” for a toddler","Checking that yesterday's dose for a different patient was similar","No verification is needed for over-the-counter medications"],
+      ans:1,
+      why:"Pediatric weight-based calculations require <b>independent verification</b> — a second clinician re-derives the dose from the mg/kg order and the weight before ordering. Re-reading your own arithmetic reproduces your own error; plausibility impressions and other patients' doses are not checks; and ibuprofen's over-the-counter status does not exempt it — the same mg/kg error harms in a hospital order as at home.",
+      angles:["<b>Dose check:</b> the calculation itself is right — 120 mg q6h is 40 mg/kg/day at the ceiling; a fifth dose in 24 hours would breach the ibuprofen daily maximum.","<b>Age gate:</b> ibuprofen is avoided under 6 months of age — verification includes the patient's age, not just the arithmetic."] }
+  ] },
+
+{ day:7, title:"Body-surface-area dosing — when mg/kg is not enough",
+  hook:"Some drugs — chemotherapy above all — are dosed per square meter. BSA scales with metabolic rate better than weight alone.",
+  tags:["Section 07 · Interpret independently"],
+  framework:["<b>What BSA is:</b> body surface area in m², estimated from height and weight — most simply by the Mosteller formula: BSA = √[(height in cm × weight in kg) / 3600].","<b>Which drugs:</b> most cytotoxic chemotherapy is prescribed in <b>mg/m²</b>; some other narrow-therapeutic-index drugs and certain physiologic calculations (e.g. cardiac index, some burn assessments) also use BSA.","<b>Why not weight alone:</b> metabolic rate, renal clearance, and drug exposure track surface area more closely than mass across the pediatric size range — a 5-kg infant and a 50-kg child are not scaled adults of each other.","<b>Errors are amplified:</b> a height entered in inches or a weight in pounds corrupts the root of the formula — units are verified (cm, kg) before the calculation, and oncology doses receive pharmacist and second-clinician verification.","<b>Everyday drugs stay mg/kg:</b> antibiotics, analgesics, and most pediatric prescribing remain weight-based — BSA is invoked when the drug's standard specifies it."],
+  disc:"Mosteller: <b>√(cm × kg / 3600)</b> · BSA drugs: <b>chemotherapy (mg/m²)</b> · Inputs: <b>cm and kg only</b> · Oncology doses: <b>dual verification</b>",
+  first:"Ask of every drug: is its pediatric standard written in mg/kg or mg/m²? The formulary line, not habit, decides the method.",
+  traps:["Dosing chemotherapy by mg/kg because “that's how pediatrics works.”","Feeding inches or pounds into the Mosteller formula without converting.","Using BSA for routine antibiotics — overcomplicating standard mg/kg prescribing invites arithmetic error."],
+  checks:[
+    { stem:"A 6-year-old boy with leukemia is prescribed a chemotherapy agent dosed at 50 mg/m². He is 115 cm tall and weighs 20 kg. His calculated body surface area by the Mosteller formula is approximately 0.8 m².",
+      lead:"Which of the following is the correct dose?",
+      opts:["40 mg","1000 mg","50 mg given regardless of size","250 mg","The dose cannot be calculated without the adult dose"],
+      ans:0,
+      why:"BSA dosing multiplies the rate by the surface area: 50 mg/m² × 0.8 m² = <b>40 mg</b>. The 1000 mg figure is the mg/kg error (50 × 20 kg) — exactly the mistake BSA dosing exists to prevent, and a 25-fold overdose of a cytotoxic drug. A flat 50 mg ignores body size, 250 mg matches no valid calculation, and pediatric oncology doses are derived from the child's own BSA, not from adult doses.",
+      angles:["<b>Mosteller check:</b> √(115 × 20 / 3600) = √0.639 ≈ 0.80 m² — the stated BSA is internally consistent, a verification worth doing before multiplying.","<b>Safety layer:</b> chemotherapy doses are independently verified by pharmacy and a second clinician, with height and weight re-measured — BSA errors start with stale measurements."] },
+    { stem:"A clinician is choosing a dosing method for two prescriptions for the same child: amoxicillin for otitis media and a protocol chemotherapy agent.",
+      lead:"Which of the following correctly pairs each drug with its standard pediatric dosing basis?",
+      opts:["Both by body surface area","Amoxicillin by mg/kg; chemotherapy by mg/m² (body surface area)","Both by mg/kg","Amoxicillin by mg/m²; chemotherapy by mg/kg","Both by flat adult dose adjusted for age"],
+      ans:1,
+      why:"Routine antibiotics are dosed by <b>weight (mg/kg)</b>, while cytotoxic chemotherapy is dosed by <b>body surface area (mg/m²)</b> because exposure and clearance track surface area across childhood sizes. Applying either method to both drugs misdoses one of them, and age-adjusted fractions of adult doses are not a standard for either.",
+      angles:["<b>Other BSA territory:</b> cardiac index (output divided by BSA) and some burn/resuscitation calculations — BSA appears where physiology scales with surface area.","<b>Formulary habit:</b> the dosing line of each drug monograph states its basis (mg/kg vs mg/m²) — checking it is part of the independent verification step."] }
+  ] },
+
+{ day:7, title:"Worked example A — dosing calculations, start to finish",
+  hook:"Three real calculations walked end to end: an antibiotic, an antipyretic with a ceiling check, and fluids by weight.",
+  tags:["Worked example · Applied practice"], worked:true,
+  framework:["<b>Case:</b> a 3-year-old girl, weight <b>14 kg</b>, with acute otitis media, fever, and mild dehydration from poor intake.","<b>Step 1 — antibiotic:</b> high-dose amoxicillin 80 mg/kg/day ÷ q12h → 80 × 14 = 1120 mg/day → <b>560 mg per dose</b> twice daily. At 400 mg/5 mL suspension, 560 mg = <b>7 mL</b> per dose.","<b>Step 2 — antipyretic with ceiling check:</b> acetaminophen 15 mg/kg → 15 × 14 = <b>210 mg per dose</b>. Daily maximum 75 mg/kg/day = 1050 mg → at 210 mg/dose, no more than <b>5 doses</b> (1050 mg) in 24 hours — a q4h around-the-clock schedule (6 doses = 1260 mg) would breach it, so q6h PRN is chosen.","<b>Step 3 — maintenance fluids (Holliday-Segar):</b> 100 mL/kg for the first 10 kg (1000 mL) + 50 mL/kg for the next 4 kg (200 mL) = <b>1200 mL/day = 50 mL/h</b>. The 4-2-1 hourly rule gives the same answer: 40 + 10 = 50 mL/h.","<b>Step 4 — verify:</b> each figure is re-derived independently, units confirmed in kg and mL, maxima checked before anything is ordered."],
+  disc:"Amoxicillin: <b>560 mg (7 mL) q12h</b> · Acetaminophen: <b>210 mg/dose, ≤5 doses/day</b> · Maintenance: <b>1200 mL/day = 50 mL/h</b> · Method: <b>calculate → ceiling-check → independently verify</b>",
+  first:"Work every calculation in the same written order — rate × weight, divide by interval, convert to volume, check the ceiling, verify — until the order is automatic.",
+  traps:["Computing the daily dose and forgetting to divide by the dosing interval.","Checking the per-dose amount but never the 24-hour total against the maximum.","Running Holliday-Segar on the wrong weight (pounds) or skipping the tier change after the first 10 kg."],
+  checks:[
+    { stem:"Using the worked example above: a 14-kg child is prescribed acetaminophen 15 mg/kg per dose. The available suspension is 160 mg per 5 mL.",
+      lead:"Which of the following is the correct volume per dose?",
+      opts:["3.3 mL","6.6 mL","13.1 mL","1.3 mL","21 mL"],
+      ans:1,
+      why:"The dose is 15 × 14 = <b>210 mg</b>. The suspension contains 160 mg/5 mL = 32 mg/mL, so 210 ÷ 32 ≈ <b>6.6 mL</b>. The other volumes correspond to arithmetic slips: 3.3 mL halves the dose, 13.1 mL doubles it, 1.3 mL misplaces the decimal, and 21 mL confuses mg with mL — the classic error of treating the calculated milligrams as the volume to draw up.",
+      angles:["<b>Rounding practice:</b> round to a measurable volume (6.5 mL) only within accepted tolerance and state the rounded dose — silent rounding is undocumented dose change.","<b>Syringe check:</b> an oral syringe sized to the dose (10 mL syringe for 6.6 mL) is dispensed with the line marked — the last error barrier at home."] },
+    { stem:"A different child weighs 24 kg and needs maintenance IV fluids calculated by the Holliday-Segar method.",
+      lead:"Which of the following is the correct hourly rate?",
+      opts:["40 mL/h","56 mL/h","64 mL/h","100 mL/h","120 mL/h"],
+      ans:2,
+      why:"By the 4-2-1 rule: 4 mL/kg/h for the first 10 kg (40) + 2 mL/kg/h for the next 10 kg (20) + 1 mL/kg/h for the remaining 4 kg (4) = <b>64 mL/h</b>. The 40 mL/h option stops after the first tier; 56 mL/h misapplies the second tier; 100 and 120 mL/h come from using the daily 100 mL/kg tier rates as hourly figures. (Daily check: 100×10 + 50×10 + 20×4 = 1580 mL/day ≈ 64–66 mL/h — consistent.)",
+      angles:["<b>Deficit is separate:</b> Holliday-Segar gives maintenance only — a dehydrated child's deficit and ongoing losses are added as their own orders.","<b>Fluid choice:</b> maintenance calculations set the rate; composition (isotonic fluids are now standard for most hospitalized children) is a separate decision from the arithmetic."] }
+  ] },
+
+{ day:7, title:"Worked example B — a growth chart, plotted and read end to end",
+  hook:"One child, three visits, three parameters — watch a weight line fall away from length and head circumference, and read what the discordance says.",
+  tags:["Worked example · Applied practice"], worked:true,
+  framework:["<b>The child:</b> a boy born at term, plotted on the <b>WHO</b> charts (he is under 2). Birth weight 3.4 kg (~50th percentile).","<b>2 months:</b> weight 5.2 kg (~40th), length ~45th, head circumference ~50th — tracking together, thriving.","<b>6 months:</b> weight has fallen to the ~12th percentile while length holds ~40th and head circumference ~50th — <b>weight is crossing lines first</b>, the earliest and most nutrition-sensitive parameter.","<b>9 months:</b> weight ~4th percentile (crossed more than two major percentile lines), length now drifting to ~30th, head circumference preserved at ~50th. No dysmorphic features; history reveals feeds were progressively diluted and solids barely started.","<b>The read:</b> weight-first faltering with preserved head circumference, then length beginning to follow, is the classic sequence of <b>inadequate intake</b>. The pattern (not any single point) makes the diagnosis, and the first intervention is feeding — measured volumes of correctly mixed formula and age-appropriate solids — with close weight rechecks."],
+  disc:"Sequence in undernutrition: <b>weight → length → head circumference</b> (head is spared longest) · Red flag met: <b>crossing ≥2 major lines</b> · Chart: <b>WHO (age &lt;2)</b>",
+  first:"Read growth in parameter order — weight, then length, then head — and let the order of faltering point at intake, endocrine/chronic disease, or brain.",
+  traps:["Reacting to the 9-month weight alone (“4th percentile = failure”) without seeing that the trajectory and the dilution history make the diagnosis.","Reassuring at 6 months because “he's still above the 10th percentile” — the crossing had already begun.","Ordering a broad laboratory panel before the feeding history and a calorie count in a weight-first pattern."],
+  checks:[
+    { stem:"Referring to the worked example: at the 6-month visit, the boy's weight had fallen from the 40th to the 12th percentile, while length and head circumference held their lines. He appeared well.",
+      lead:"Which of the following is the most appropriate action at that 6-month visit?",
+      opts:["Reassure, because he remains above the 10th percentile","Take a detailed feeding history and arrange close-interval weight follow-up","Order a full failure-to-thrive laboratory panel","Refer immediately to endocrinology","Switch him to a CDC growth chart"],
+      ans:1,
+      why:"At 6 months he is <b>crossing weight percentiles downward</b> — the trajectory, not the absolute position, is the abnormality, and the highest-yield first move in a weight-first pattern is a <b>detailed feeding history with close weight follow-up</b> (which in this case would have found the diluted feeds three months earlier). Reassurance by percentile position misses the crossing; a full panel and endocrine referral precede the history that explains most infant poor growth; and under age 2 the WHO chart he is on is the correct one.",
+      angles:["<b>Panel discipline:</b> when history points to intake, the “workup” is a calorie count, observed feed, and weight response to corrected feeding — labs follow non-response.","<b>Head-sparing meaning:</b> head circumference preserved while weight falls is reassuring for the brain and characteristic of nutritional faltering — head involvement would reorder the differential entirely."] },
+    { stem:"A 3-year-old girl is plotted on a CDC chart. Over 18 months her length has fallen from the 55th to the 20th percentile, while her weight has risen from the 50th to the 70th percentile and head circumference is at the 50th percentile.",
+      lead:"Which of the following patterns does this trajectory most suggest?",
+      opts:["Inadequate caloric intake","An endocrine cause such as hypothyroidism","A primary neurologic disorder","Normal growth variation","A measurement error that can be ignored"],
+      ans:1,
+      why:"<b>Height faltering while weight rises</b> is the inverse of the nutritional pattern and points to an <b>endocrine cause</b> — hypothyroidism classically (growth hormone deficiency behaves similarly for height with weight spared or rising). Inadequate intake drops weight first, as in the worked example; a primary neurologic disorder would be expected to involve head circumference; an 18-month two-parameter divergence is neither normal variation nor a single measurement error.",
+      angles:["<b>Parameter logic:</b> weight-first = intake/nutrition or GI; height-first with weight spared = endocrine/chronic disease; head-first = neurologic — the order of faltering is a differential generator.","<b>First tests here:</b> TSH and free T4 with a bone age, alongside a chronic-disease screen — chosen because the pattern demands them, not as a blanket panel."] }
+  ] }
+];
+
+/* ---------- rendering ---------- */
+var state = { day:1, query:"", starOnly:false, answered:{}, correct:0, attempted:0 };
+
+function esc(s){ return s; }
+function cardHTML(t, idx){
+  var globalNum = idx + 1;
+  var tags = t.tags.map(function(g){ return '<span class="tag">'+g+'</span>'; }).join('');
+  if (t.star) tags += '<span class="tag star">★ High-yield</span>';
+  if (t.worked) tags += '<span class="tag worked">Worked example</span>';
+  var checks = t.checks.map(function(c,k){ return checkHTML(t, idx, k); }).join('');
+  return '<article class="card" data-idx="'+idx+'" data-star="'+(t.star?1:0)+'" data-text="'+(t.title+' '+t.hook+' '+t.framework.join(' ')+' '+checkText(t)).toLowerCase().replace(/"/g,'&quot;')+'">'
+    + '<button class="card-head" aria-expanded="false"><span class="num">'+globalNum+'</span><span class="tt"><h3>'+t.title+'</h3><p class="hook">'+t.hook+'</p><span class="tags">'+tags+'</span></span><span class="chev">▾</span></button>'
+    + '<div class="card-body">'
+    + '<div class="block"><h4>Framework</h4><ul><li>'+t.framework.join('</li><li>')+'</li></ul></div>'
+    + '<div class="block"><h4>Discriminators &amp; thresholds</h4><ul><li>'+t.disc.split('·').map(function(s){return s.trim();}).join('</li><li>')+'</li></ul></div>'
+    + '<div class="first"><b>First move:</b> '+t.first+'</div>'
+    + '<div class="block traps"><h4>Classic traps</h4><ul><li>'+t.traps.join('</li><li>')+'</li></ul></div>'
+    + checks
+    + '</div></article>';
+}
+function checkText(t){ return t.checks.map(function(c){ return c.stem+' '+c.lead+' '+c.opts.join(' '); }).join(' '); }
+function checkHTML(t, idx, k){
+  var c = t.checks[k];
+  var opts = c.opts.map(function(o, oi){
+    return '<button class="opt" data-card="'+idx+'" data-check="'+k+'" data-opt="'+oi+'">'+LETTERS[oi]+'. '+o+'</button>';
+  }).join('');
+  return '<div class="check" data-card="'+idx+'" data-check="'+k+'"><span class="qnum">Self-check '+(k+1)+' of '+t.checks.length+'</span><p class="stem">'+c.stem+'</p><p class="lead">'+c.lead+'</p>'+opts+'<div class="why" role="status"></div></div>';
+}
+
+var deck = document.getElementById('deck');
+var daysEl = document.getElementById('days');
+
+function dayCounts(d){
+  var total = 0, done = 0;
+  TOPICS.forEach(function(t, i){ if (t.day===d){ total += t.checks.length; t.checks.forEach(function(c,k){ if (state.answered[i+':'+k]!==undefined) done++; }); } });
+  return {done:done, total:total};
+}
+function renderDays(){
+  daysEl.innerHTML = DAYS.map(function(d){
+    var c = dayCounts(d.n);
+    return '<button class="dbtn" data-day="'+d.n+'" aria-pressed="'+(state.day===d.n)+'">Day '+d.n+'<small>'+d.date+'</small><span class="dprog">'+c.done+'/'+c.total+' checks</span></button>';
+  }).join('');
+}
+function render(){
+  var d = DAYS[state.day-1];
+  var items = TOPICS.map(function(t,i){ return {t:t,i:i}; }).filter(function(x){ return x.t.day===state.day; });
+  var startNum = TOPICS.indexOf(items[0].t);
+  var html = '<div class="dayhead"><h2>'+d.title+'</h2><p>'+d.desc+'</p></div>';
+  items.forEach(function(x, j){ html += cardHTML(x.t, startNum + j); });
+  deck.innerHTML = html;
+  renderDays();
+  applyFilters();
+  updateProgress();
+}
+function updateProgress(){
+  var totalChecks = TOPICS.reduce(function(n,t){ return n + t.checks.length; }, 0);
+  document.getElementById('progress').innerHTML = 'Self-checks this session: <b>'+state.correct+' correct</b> of <b>'+state.attempted+'</b> attempted · '+totalChecks+' total across Week 1 (resets on reload)';
+  document.getElementById('pfill').style.width = (totalChecks ? (state.attempted/totalChecks*100) : 0) + '%';
+}
+function applyFilters(){
+  var q = state.query, anyVisible = false;
+  document.querySelectorAll('.card').forEach(function(card){
+    var matchQ = !q || card.getAttribute('data-text').indexOf(q) !== -1;
+    var matchS = !state.starOnly || card.getAttribute('data-star')==='1';
+    var show = matchQ && matchS;
+    card.style.display = show ? '' : 'none';
+    if (show) anyVisible = true;
+  });
+  document.getElementById('empty').style.display = anyVisible ? 'none' : 'block';
+}
+
+daysEl.addEventListener('click', function(e){
+  var b = e.target.closest('.dbtn'); if (!b) return;
+  state.day = parseInt(b.getAttribute('data-day'), 10);
+  render();
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+document.getElementById('search').addEventListener('input', function(e){
+  state.query = e.target.value.trim().toLowerCase();
+  if (state.query){
+    /* search across the whole week: jump to the first day containing a match */
+    var found = -1;
+    for (var i=0;i<TOPICS.length;i++){
+      var t = TOPICS[i];
+      var hay = (t.title+' '+t.hook+' '+t.framework.join(' ')+' '+checkText(t)).toLowerCase();
+      if (hay.indexOf(state.query)!==-1){ found = t.day; break; }
+    }
+    if (found!==-1 && found!==state.day){ state.day = found; render(); return; }
+  }
+  applyFilters();
+});
+document.getElementById('starBtn').addEventListener('click', function(){
+  state.starOnly = !state.starOnly;
+  this.setAttribute('aria-pressed', state.starOnly);
+  applyFilters();
+});
+document.getElementById('expandBtn').addEventListener('click', function(){
+  document.querySelectorAll('.card').forEach(function(c){ if (c.style.display!=='none'){ c.classList.add('open'); c.querySelector('.card-head').setAttribute('aria-expanded','true'); } });
+});
+document.getElementById('collapseBtn').addEventListener('click', function(){
+  document.querySelectorAll('.card').forEach(function(c){ c.classList.remove('open'); c.querySelector('.card-head').setAttribute('aria-expanded','false'); });
+});
+deck.addEventListener('click', function(e){
+  var head = e.target.closest('.card-head');
+  if (head){
+    var card = head.closest('.card');
+    card.classList.toggle('open');
+    head.setAttribute('aria-expanded', card.classList.contains('open'));
+    return;
+  }
+  var opt = e.target.closest('.opt');
+  if (!opt || opt.disabled) return;
+  var ci = parseInt(opt.getAttribute('data-card'),10), ki = parseInt(opt.getAttribute('data-check'),10), oi = parseInt(opt.getAttribute('data-opt'),10);
+  var c = TOPICS[ci].checks[ki];
+  var checkEl = opt.closest('.check');
+  var key = ci+':'+ki;
+  if (state.answered[key]===undefined){
+    state.attempted++;
+    if (oi===c.ans) state.correct++;
+    state.answered[key]=oi;
+  }
+  checkEl.querySelectorAll('.opt').forEach(function(o){
+    o.disabled = true;
+    var ooi = parseInt(o.getAttribute('data-opt'),10);
+    if (ooi===c.ans) o.classList.add('right');
+    else if (ooi===oi) o.classList.add('wrong');
+  });
+  var right = oi===c.ans;
+  var why = checkEl.querySelector('.why');
+  why.innerHTML = '<span class="verdict '+(right?'ok':'no')+'">'+(right?'✓ Correct':'✗ Not quite')+' — answer '+LETTERS[c.ans]+'.</span> ' + c.why + (c.angles ? '<div class="angles"><h5>Other angles</h5><ul><li>'+c.angles.join('</li><li>')+'</li></ul></div>' : '');
+  why.classList.add('show');
+  updateProgress();
+  renderDays();
+});
+render();
+</script>
+</body>
+</html>

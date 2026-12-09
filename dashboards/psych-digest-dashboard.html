@@ -1,0 +1,922 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Psych Digest Dashboard — Week 1: Clinical Skills</title>
+<style>
+  :root{
+    --bg:#f6f4ef; --surface:#ffffff; --surface2:#efede6; --ink:#1c2420; --muted:#5c6a63;
+    --line:#ddd8cc; --teal:#0f5c4f; --teal-soft:#e3efe9; --amber:#b45309; --amber-soft:#fdf0dd;
+    --red:#9f2d20; --red-soft:#fbe9e6; --green:#2e7d32; --green-soft:#e6f2e6; --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#121613; --surface:#1b211e; --surface2:#232a26; --ink:#e8ebe7; --muted:#9fb0a5;
+      --line:#333d37; --teal:#5ec2ab; --teal-soft:#1d2f2a; --amber:#e8a34d; --amber-soft:#33250f;
+      --red:#f0927f; --red-soft:#34201c; --green:#7cc584; --green-soft:#1d2f1e; }
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:ui-sans-system,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;line-height:1.5}
+  .wrap{max-width:880px;margin:0 auto;padding:20px 16px 64px}
+  header h1{font-family:Georgia,"Times New Roman",serif;font-size:1.85rem;line-height:1.15;margin:0 0 6px;font-weight:700;letter-spacing:-.01em}
+  header p.lede{margin:0;color:var(--muted);font-size:.98rem;max-width:64ch}
+  .meta{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+  .chip{font-size:.78rem;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);color:var(--ink)}
+  .chip b{color:var(--teal)}
+  /* collapsing header: the header block hides on scroll; the sticky toolbar becomes the slim bar */
+  body.collapsed #topHeader .collapsible{display:none}
+  body.collapsed .toolbar{padding-top:10px}
+  body.collapsed .days, body.collapsed .progress, body.collapsed .pbar{display:none}
+  .toolbar{position:sticky;top:0;z-index:6;background:var(--bg);padding:14px 0 10px}
+  .searchrow{display:flex;gap:8px;align-items:center}
+  .search{flex:1;min-width:0;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1rem}
+  .search:focus{outline:2px solid var(--teal);outline-offset:1px}
+  .chevbtn{flex:0 0 auto;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:10px;width:44px;height:46px;font-size:1.15rem;cursor:pointer}
+  body.collapsed .chevbtn{transform:rotate(180deg)}
+  .filters{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px;align-items:center}
+  .fbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:.85rem;font-weight:600;cursor:pointer}
+  .fbtn[aria-pressed="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
+  @media (prefers-color-scheme: dark){ .fbtn[aria-pressed="true"]{color:#0e1714} }
+  .fbtn.reset{margin-left:auto}
+  .days{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+  @media (max-width:640px){ .days{grid-template-columns:repeat(3,1fr)} }
+  .dbtn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:8px 4px;font-size:.8rem;font-weight:700;cursor:pointer;text-align:center;line-height:1.25}
+  .dbtn small{display:block;font-weight:600;color:var(--muted);font-size:.7rem}
+  .dbtn .dprog{display:block;font-weight:600;color:var(--teal);font-size:.7rem;margin-top:2px}
+  .dbtn[aria-pressed="true"]{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .dbtn[aria-pressed="true"] small,.dbtn[aria-pressed="true"] .dprog{color:inherit;opacity:.85}
+  .progress{font-size:.85rem;color:var(--muted);margin-top:10px}
+  .progress b{color:var(--ink)}
+  .pbar{height:6px;background:var(--surface2);border-radius:99px;margin-top:6px;overflow:hidden}
+  .pbar i{display:block;height:100%;background:var(--teal);width:0;transition:width .25s}
+  .dayhead{margin-top:26px}
+  .dayhead h2{font-family:Georgia,serif;font-size:1.3rem;margin:0 0 4px}
+  .dayhead p{margin:0 0 12px;color:var(--muted);font-size:.92rem;max-width:66ch}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);margin-bottom:10px;overflow:hidden}
+  .card.done{border-left:4px solid var(--green)}
+  .card-head{width:100%;text-align:left;background:none;border:0;cursor:pointer;padding:16px 18px;display:flex;gap:14px;align-items:flex-start;color:var(--ink);font:inherit}
+  .num{flex:0 0 auto;width:30px;height:30px;border-radius:50%;background:var(--teal-soft);color:var(--teal);font-weight:800;font-size:.85rem;display:flex;align-items:center;justify-content:center;margin-top:1px}
+  .card.done .num{background:var(--green-soft);color:var(--green)}
+  .card-head .tt{flex:1;min-width:0}
+  .card-head h3{margin:0;font-size:1.02rem;line-height:1.3}
+  .card-head .hook{margin:3px 0 0;color:var(--muted);font-size:.9rem}
+  .obj{margin:8px 0 0;font-size:.82rem;color:var(--muted);border-left:3px solid var(--line);padding-left:8px}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .tag{font-size:.7rem;font-weight:700;letter-spacing:.02em;padding:3px 8px;border-radius:999px;background:var(--surface2);color:var(--muted)}
+  .tag.star{background:var(--amber-soft);color:var(--amber)}
+  .tag.done{background:var(--green-soft);color:var(--green)}
+  .chev{flex:0 0 auto;font-size:1.1rem;color:var(--muted);transition:transform .18s;margin-top:3px}
+  .card.open .chev{transform:rotate(180deg)}
+  .card-body{display:none;padding:0 18px 18px 62px}
+  @media (max-width:560px){ .card-body{padding-left:18px} }
+  .card.open .card-body{display:block}
+  .block{margin-top:14px}
+  .block h4{margin:0 0 6px;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--teal)}
+  .block ul{margin:0;padding-left:18px}
+  .block li{margin:4px 0;font-size:.94rem}
+  .first{background:var(--teal-soft);border-radius:10px;padding:10px 12px;font-size:.94rem;margin-top:14px}
+  .traps{background:var(--red-soft);border-radius:10px;padding:10px 12px;margin-top:10px}
+  .traps h4{color:var(--red)}
+  table.tbl{width:100%;border-collapse:collapse;margin-top:14px;font-size:.9rem}
+  table.tbl caption{text-align:left;font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);font-weight:700;padding-bottom:6px}
+  table.tbl th, table.tbl td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  table.tbl th{background:var(--surface2)}
+  .check{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
+  .check .qnum{font-size:.75rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+  .check p.stem{margin:6px 0 4px;font-size:.95rem}
+  .check p.lead{margin:0 0 10px;font-size:.95rem;font-weight:600}
+  .opt{display:block;width:100%;text-align:left;background:var(--surface2);border:1px solid var(--line);color:var(--ink);border-radius:9px;padding:10px 12px;margin:6px 0;font-size:.93rem;cursor:pointer;font:inherit}
+  .opt:hover{border-color:var(--teal)}
+  .opt.right{border-color:var(--teal);background:var(--teal-soft);font-weight:700}
+  .opt.wrong{border-color:var(--red);background:var(--red-soft)}
+  .opt:disabled{cursor:default;opacity:.92}
+  .why{display:none;margin-top:10px;font-size:.93rem;background:var(--surface2);border-radius:10px;padding:12px 14px}
+  .why.show{display:block}
+  .verdict{font-weight:800}
+  .verdict.ok{color:var(--teal)} .verdict.no{color:var(--red)}
+  .angles{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
+  .angles h5{margin:0 0 4px;font-size:.78rem;letter-spacing:.05em;text-transform:uppercase;color:var(--amber)}
+  .angles ul{margin:0;padding-left:18px}
+  .angles li{margin:3px 0}
+  .donewrap{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+  .donebtn{border:1px solid var(--green);background:var(--green-soft);color:var(--green);border-radius:999px;padding:9px 16px;font-size:.9rem;font-weight:700;cursor:pointer}
+  .donebtn[aria-pressed="true"]{background:var(--green);color:#fff}
+  @media (prefers-color-scheme: dark){ .donebtn[aria-pressed="true"]{color:#0e1714} }
+  .empty{display:none;text-align:center;color:var(--muted);padding:28px 10px;font-size:.95rem}
+  footer{margin-top:36px;color:var(--muted);font-size:.85rem;border-top:1px solid var(--line);padding-top:14px}
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important;scroll-behavior:auto !important} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header id="topHeader">
+    <h1 class="collapsible">Psych Digests — Week 1: Clinical Skills</h1>
+    <p class="lede collapsible">The psychiatric interview and history, the mental status examination, formulation, risk assessment, and documentation. Six days, Dec 8–13 — work one day at a time, or search across the whole week. Completion is tracked in this digest only; your Study Dashboard stays the coverage record.</p>
+    <div class="meta collapsible">
+      <span class="chip">Week 1 · <b>Dec 8 – 13</b></span>
+      <span class="chip"><b>22</b> cards · <b>44</b> self-checks</span>
+      <span class="chip"><b>4</b> ★ high-yield</span>
+      <span class="chip">Shelf · <b>Fri Jan 29, 2027</b></span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="searchrow">
+      <input class="search" id="search" type="search" placeholder="Search all 22 cards — try “capacity”, “affect”, “suicide”…" aria-label="Search cards" />
+      <button class="chevbtn" id="hdrChevron" title="Show or hide the header" aria-label="Toggle header">▾</button>
+    </div>
+    <div class="filters">
+      <button class="fbtn" id="starBtn" aria-pressed="false">★ High-yield only</button>
+      <button class="fbtn" id="doneBtn" aria-pressed="false">✓ Completed only</button>
+      <button class="fbtn" id="expandBtn">Expand all in this day</button>
+      <button class="fbtn" id="collapseBtn">Collapse all</button>
+      <button class="fbtn reset" id="resetBtn" title="Clear all completion marks in this digest">Reset progress</button>
+    </div>
+    <div class="days" id="days" role="group" aria-label="Choose a day"></div>
+    <div class="progress" id="progress"></div>
+    <div class="pbar" aria-hidden="true"><i id="pfill"></i></div>
+  </div>
+
+  <div id="deck"></div>
+  <div class="empty" id="empty">No cards match. Clear the search or the filters to see the full day.</div>
+
+  <footer>Week 1 covers §01 Clinical skills only. Weeks 2–6 (§02–§09) will be added to this same dashboard. Sources: DSM-5-TR criteria, the NBME Psychiatry subject-examination outline, and published psychiatry clerkship objectives (ETSU, UND, Drexel, GWU, DMU). Doses and thresholds are teaching points — always verify against a current reference before ordering. Completion tracked here never writes to the Study Dashboard.</footer>
+</div>
+
+<script>
+var LETTERS = ["A","B","C","D","E"];
+var LS_KEY = "psych-digest-dashboard-v1";
+var DAYS = [
+  { n:1, date:"Tue Dec 8", title:"Day 1 — History: the complete interview", desc:"What a complete psychiatric history contains, how the interview builds rapport, what collateral adds, and why premorbid functioning shapes prognosis." },
+  { n:2, date:"Wed Dec 9", title:"Day 2 — Interview types, substances & the MSE", desc:"Screening versus comprehensive interviews, the substance use history, the full mental status examination, and mood versus affect." },
+  { n:3, date:"Thu Dec 10", title:"Day 3 — Thought, perception & cognition", desc:"Thought process and thought content abnormalities, hallucinations by modality, and the bedside cognitive examination." },
+  { n:4, date:"Fri Dec 11", title:"Day 4 — Cognitive screening, insight & formulation", desc:"MMSE and MoCA, insight and judgment, the biopsychosocial formulation, and building a differential that includes medical mimics." },
+  { n:5, date:"Sat Dec 12", title:"Day 5 — Risk: suicide, violence & capacity", desc:"Suicide risk stratification, violence and homicide risk, and decision-making capacity versus competence." },
+  { n:6, date:"Sun Dec 13", title:"Day 6 — Presenting, documenting & counseling", desc:"Presenting a psychiatric patient, admission / progress / discharge notes, and counseling a patient and family on a new diagnosis." }
+];
+function hashId(s){ var h=5381; for (var i=0;i<s.length;i++){ h=((h<<5)+h+s.charCodeAt(i))|0; } return "c"+(h>>>0).toString(36); }
+var TOPICS = [
+{
+  day:1, star:true, title:"The complete psychiatric history",
+  obj:"★ Obtain a complete psychiatric history, including chief complaint, history of present illness with onset and course, past psychiatric history, medical history, medications, substance use, family history, developmental and social history, and review of systems, and organize it into a problem list",
+  hook:"Every psychiatric diagnosis starts here — a history taken in the patient's own words, then organized so each problem has a plan.",
+  framework:["<b>Chief complaint:</b> the reason for presentation in the patient's own words, quoted — not your paraphrase or a diagnosis.","<b>History of present illness:</b> onset, course, precipitants, prior episodes, severity, functional impact, and what has helped or worsened it. A timeline matters more than a symptom list.","<b>Past psychiatric history:</b> prior diagnoses, hospitalizations, medications tried with dose, response and adverse effects, adherence, psychotherapy, and prior suicide attempts.","<b>Medical history, medications, allergies:</b> medical illness, surgeries, and every prescription, over-the-counter drug and supplement — many mimic or worsen psychiatric symptoms.","<b>Substance use, family history, developmental and social history:</b> substances, family psychiatric and medical illness, education, work, relationships, trauma, legal history, supports.","<b>Review of systems:</b> screens for medical symptoms that reframe the picture — thyroid, neurologic, infectious, and metabolic symptoms hide behind psychiatric presentations."],
+  table:{caption:"HPI elements — what each one captures", head:["Element","What it captures"], rows:[
+    ["Onset","When it started; abrupt onset favors medical/substance causes, gradual onset favors primary psychiatric illness"],
+    ["Course","Episodic vs continuous, improving vs worsening; episodes separated by full recovery point toward mood disorders"],
+    ["Precipitants","Stressors, losses, medical illness, new drugs — the 'why now' that anchors the formulation"],
+    ["Prior episodes","Pattern over time: same symptoms before, what treated them, what did not"],
+    ["Function","Work, school, relationships, self-care — the severity measure that matters most for level of care"]]},
+  disc:"Skipping the premorbid baseline makes recovery unmeasurable · Recording a diagnosis without criteria is an opinion, not an assessment · A history without collateral is unreliable when the patient is psychotic, intoxicated, or cognitively impaired · Medical mimics are missed when the ROS is skipped",
+  first:"Open with the chief complaint in the patient's own words, then build a dated timeline of onset, course, and prior episodes before moving to systems and collateral.",
+  traps:["Writing 'patient is depressed' instead of the symptoms, duration, and functional impact that support the criteria.","Taking a history only from a psychotic or intoxicated patient and never seeking collateral.","Forgetting prior treatment response — the best predictor of what will work now."],
+  checks:[
+    { stem:"A 41-year-old woman comes to outpatient psychiatry saying she has 'been feeling off for months.' She is vague about when it started and what has changed.",
+      lead:"Which of the following is the most appropriate next step in obtaining her history?",
+      opts:["Ask open-ended questions about the onset, course, and functional impact of her symptoms","Ask only yes/no questions so the history is completed quickly","Begin with a detailed review of her childhood medical records","Ask her to complete a PHQ-9 and end the interview if the score is low","Focus the interview exclusively on her current medications"],
+      ans:0,
+      why:"<b>Open-ended questions about onset, course, and function</b> build the timeline and the severity picture that every diagnosis and level-of-care decision rests on. Yes/no questions close down the narrative and miss the course; childhood records and medication lists are parts of the history, not the opening move; and a PHQ-9 is a screen, never a substitute for the history.",
+      angles:["<b>Next after the timeline:</b> past psychiatric history with treatment response — the strongest predictor of what will work now.","<b>When the history stalls:</b> collateral from family or records, especially if she turns out to be an unreliable historian."] },
+    { stem:"A resident presents a patient with depression and lists twelve findings: insomnia, anhedonia, job loss, marital conflict, diabetes, smoking, a mother with depression, a prior suicide attempt, alcohol use, poor appetite, guilt, and poor concentration.",
+      lead:"Which of the following best describes the purpose of organizing these findings into a problem list?",
+      opts:["To rank the problems by how interesting they are to the team","To satisfy billing requirements and nothing else","To prioritize active problems and link each one to a plan and follow-up","To prove that the patient has a personality disorder","To avoid documenting any negative findings"],
+      ans:2,
+      why:"A <b>problem list prioritizes active problems and ties each to a plan</b> — depression with its symptoms, alcohol use, the prior attempt as a risk factor, diabetes as a medical comorbidity — so nothing falls through the cracks and follow-up is explicit. Ranking by interest, billing-only documentation, and using the list to prove a personality disorder all misuse it; negative findings still belong in the record.",
+      angles:["<b>Problem-list discipline:</b> each problem gets an owner, an intervention, and a recheck date — otherwise it is a list, not a plan.","<b>Risk on the list:</b> the prior suicide attempt stays an active problem even when the patient is currently stable."] }
+  ] },
+{
+  day:1, star:false, title:"Rapport and the therapeutic alliance",
+  obj:"Conduct a psychiatric interview that establishes rapport and a therapeutic alliance, using open-ended and focused questions and adapting language to the patient's developmental level, culture, and cognitive capacity",
+  hook:"Patients tell the truth to clinicians they trust — alliance is a diagnostic instrument, not small talk.",
+  framework:["<b>Open-ended first, focused second:</b> 'Tell me what has been happening' before 'How many hours do you sleep?' — broad questions reveal what the patient thinks matters.","<b>Empathy, stated plainly:</b> name what you hear — 'That sounds frightening' — rather than reassuring prematurely ('You'll be fine').","<b>Use silence:</b> pauses let patients gather thoughts and volunteer what they were not going to say; filling every silence shuts the interview down.","<b>Clarify and reflect:</b> 'When you say the voices are loud, do you mean...' — reflection checks understanding without putting words in the patient's mouth.","<b>Adapt language:</b> plain words for a child, an interpreter for a non-English speaker, short concrete sentences for cognitive impairment; never jargon, never shouting.","<b>Attend to nonverbal cues:</b> posture, eye contact, psychomotor change, and tears are data — note them and ask about them."],
+  disc:"An interrogation style (rapid closed questions) produces thin histories · Premature reassurance closes the topic before the patient has said it · Arguing with a delusion destroys alliance and gains nothing · Leading questions plant answers the patient never held",
+  first:"Introduce yourself, explain confidentiality and its limits, set the agenda together, then open with a broad question and let the patient talk.",
+  traps:["Asking 'You're not thinking of hurting yourself, are you?' — a leading question that invites a 'no' regardless of the truth.","Reassuring a tearful patient before hearing what is wrong — it signals you do not want to hear it.","Interviewing a child with adult vocabulary, or a cognitively impaired patient with multi-part questions."],
+  checks:[
+    { stem:"A 19-year-old man comes for his first psychiatric interview. He answers in single words, looks at the floor, and goes silent for long stretches.",
+      lead:"Which of the following is the most appropriate interview approach?",
+      opts:["Fire rapid closed questions to fill the silences","Use open-ended questions, allow silence, and reflect what he does share","Tell him his symptoms are probably nothing serious","Argue that his beliefs about his classmates are irrational","End the interview early and rely on the chart alone"],
+      ans:1,
+      why:"<b>Open-ended questions with tolerated silence and reflection</b> give a guarded patient room to speak and signal that you are listening — the foundation of alliance. Rapid closed questions turn the interview into an interrogation, premature reassurance shuts him down, arguing with beliefs destroys trust, and ending early abandons the history.",
+      angles:["<b>If silence persists:</b> a focused, non-threatening question about a neutral topic (school, daily routine) often restarts the conversation.","<b>What silence is not:</b> it is not resistance to be overcome — it is often the patient deciding whether you are safe to tell."] },
+    { stem:"A 62-year-old woman who immigrated recently is tearful in clinic. She speaks limited English. A professional interpreter is available, and her adult son has offered to interpret.",
+      lead:"Which of the following is the most appropriate adaptation for this interview?",
+      opts:["Speak loudly and slowly in English without an interpreter","Ask her adult son to interpret so the interview goes faster","Use her 8-year-old grandson as interpreter","Use a professional interpreter, address the patient directly, and use plain language","Skip the social history because it is not relevant to the diagnosis"],
+      ans:3,
+      why:"A <b>professional interpreter, addressing the patient directly in plain language</b>, preserves accuracy, confidentiality, and the patient's autonomy. Family members filter and edit, children must never interpret sensitive material, and speaking louder is not a translation; the social history — migration, loss, supports — is central to her presentation.",
+      angles:["<b>Interpreter technique:</b> short segments, eye contact with the patient, and a pre-interview briefing on psychiatric terms.","<b>Culture in the interview:</b> ask how she understands her symptoms and what help she expects — explanatory models shape the plan."] }
+  ] },
+{
+  day:1, star:false, title:"Collateral information",
+  obj:"Elicit collateral information from family, caregivers, and prior records when the patient's history is incomplete or unreliable, and state how collateral changes the assessment",
+  hook:"The patient is one witness to their illness — collateral is often the witness who remembers the timeline.",
+  framework:["<b>When to seek it:</b> psychosis, mania, intoxication, cognitive impairment, severe depression with poor recall, children and adolescents, and any history with internal contradictions.","<b>Sources:</b> family and caregivers, primary care and prior psychiatrists, the medical record, pharmacy refill data, and — with permission — employers or schools.","<b>Consent and confidentiality:</b> ask the patient's permission when possible; explain to collateral sources what you can and cannot share back; document who provided what.","<b>What it changes:</b> onset and course, premorbid baseline, adherence, substance use the patient minimizes, risk history, and the reliability of the patient's own account.","<b>Reconciling discrepancies:</b> a disagreement between patient and collateral is data, not a tie to break — weigh both, look for corroboration, and say in the note which account you are relying on and why."],
+  disc:"Collateral accepted uncritically is as dangerous as none at all · No collateral sought when the historian is unreliable is an incomplete history · Collateral obtained without any attempt at consent breaches trust · A single informant is not the whole story",
+  first:"When the history is thin, contradictory, or the patient cannot give one, ask permission and call the family or pull the prior records before finalizing the assessment.",
+  traps:["Documenting only the collateral and dropping the patient's own account — both belong in the note.","Treating a family's 'he's fine' as reassurance when the patient is floridly ill.","Forgetting pharmacy refill history — the most objective adherence measure available."],
+  checks:[
+    { stem:"A 74-year-old man is admitted with confusion and poor memory. He gives a vague, contradictory history. His daughter is in the waiting room and has brought his medication bottles.",
+      lead:"Which of the following is the most appropriate next step?",
+      opts:["Accept his history as complete and proceed to treatment","Discharge him without further history-taking","Ask the daughter to leave so he is not embarrassed","Order a head CT before speaking with anyone else","Obtain collateral from the daughter and review prior records, with his permission when possible"],
+      ans:4,
+      why:"<b>Collateral from the daughter plus prior records</b> is essential when the historian is confused and unreliable — it establishes onset, baseline, medications, and recent change. Accepting a contradictory history or discharging without one leaves the assessment ungrounded; a CT does not replace history; and excluding the daughter discards the best available source.",
+      angles:["<b>What collateral answers here:</b> acute vs gradual onset — the single most important fork between delirium and dementia.","<b>Medication bottles:</b> reconcile them against the record; an anticholinergic or sedative on the list may be the cause."] },
+    { stem:"A 36-year-old man with schizophrenia insists he takes his antipsychotic daily. His sister reports he stopped it three weeks ago, around the time his symptoms returned. Pharmacy records show no refill in six weeks.",
+      lead:"How should this discrepancy change the assessment?",
+      opts:["Treat the discrepancy as data — reconcile both accounts and weigh nonadherence in the differential for relapse","Assume the sister is lying and document only the patient's account","Assume the patient is lying and confront him about it","Ignore both accounts and rely on laboratory tests alone","Document only the patient's account because he is the patient"],
+      ans:0,
+      why:"The discrepancy is <b>data to reconcile, not a side to take</b>: the sister's account plus the missing refill corroborate nonadherence as the likely cause of relapse, which changes the plan toward adherence strategies rather than switching drugs. Dismissing either account or confronting the patient as a liar destroys alliance and misses the mechanism of the relapse.",
+      angles:["<b>Objective adherence checks:</b> pharmacy refills, pill counts, and drug levels corroborate where accounts conflict.","<b>Plan change:</b> relapse from nonadherence argues for psychoeducation, simplification, or a long-acting injectable — not a new agent."] }
+  ] },
+{
+  day:1, star:false, title:"Premorbid functioning, personality, coping and supports",
+  obj:"Assess the patient's premorbid functioning, personality, coping style, and supports, and describe how these shape prognosis and the treatment plan",
+  hook:"Who the patient was before the illness predicts who they can become after it — baseline is the target of treatment.",
+  framework:["<b>Premorbid functioning:</b> work or school performance, relationships, self-care, and independence before the illness — the benchmark recovery is measured against.","<b>Personality:</b> enduring patterns of relating, coping, and perceiving — traits, not diagnoses; a rigid or interpersonally chaotic pattern complicates treatment and alliance.","<b>Coping style:</b> adaptive (seeking support, problem-solving, exercise) versus maladaptive (avoidance, substance use, self-harm) — coping is a treatment target, not a fixed trait.","<b>Supports:</b> family, friends, housing, employment, faith community, finances — protective factors that change prognosis and the level of care needed.","<b>Prognosis:</b> good premorbid function, later onset, acute precipitant, and strong supports predict better recovery; poor premorbid function, insidious onset, and isolation predict a harder course."],
+  disc:"A chronic personality pattern mistaken for an acute illness leads to the wrong treatment · Protective factors omitted from the formulation make the prognosis look worse than it is · Coping described as a character flaw instead of a modifiable target · Baseline never recorded, so improvement cannot be measured",
+  first:"Ask what life looked like six months before the illness — work, relationships, daily routine — and who the patient turns to when things go wrong.",
+  traps:["Calling long-standing interpersonal chaos 'borderline personality disorder' on a first visit without a longitudinal pattern.","Documenting only deficits and never asking about strengths, supports, and what has worked before.","Assuming a patient with poor premorbid function cannot improve — it changes the timeline, not the possibility."],
+  checks:[
+    { stem:"A 30-year-old woman presents with a first episode of psychosis. Before the illness she held a steady job for five years, was married, and had an active social life; since onset she has stopped working and withdrawn from friends.",
+      lead:"What does her premorbid functioning most inform?",
+      opts:["The exact dose of antipsychotic to prescribe","Whether she needs a head CT","Prognosis and the expected level of recovery with treatment","The diagnosis of schizophrenia versus brief psychotic disorder by itself","Her blood type"],
+      ans:2,
+      why:"<b>Good premorbid functioning predicts better prognosis and a higher expected level of recovery</b> — it is one of the strongest prognostic factors in psychosis and sets the treatment target at return to her prior baseline. It does not determine drug dose, imaging, or the diagnosis, which rests on duration and symptoms.",
+      angles:["<b>Other prognostic factors:</b> later onset, an acute precipitant, and a short duration of untreated psychosis also predict better outcomes.","<b>Duration still decides diagnosis:</b> schizophrenia versus brief psychotic disorder turns on how long symptoms last, not on how well she functioned before."] },
+    { stem:"Two patients have the same diagnosis of major depressive disorder. One has a supportive spouse, stable employment, and copes by walking and talking with friends; the other lives alone, is unemployed, and copes by drinking.",
+      lead:"Which of the following best predicts the better outcome?",
+      opts:["The number of prior hospitalizations alone","Strong supports and adaptive coping, which are protective factors that improve prognosis","The severity of the first episode alone","The patient's age at first symptom","The specific SSRI chosen"],
+      ans:1,
+      why:"<b>Strong supports and adaptive coping are protective factors</b> that improve prognosis and lower the level of care needed — they belong in the formulation alongside risk factors. Prior hospitalizations and episode severity matter, but they are not the deciding difference here; the SSRI choice does not explain the prognostic gap.",
+      angles:["<b>Coping is treatable:</b> behavioral activation and problem-solving therapy directly build the adaptive coping the second patient lacks.","<b>Supports change the plan:</b> an isolated patient with maladaptive coping may need intensive outpatient care where a supported patient manages as an outpatient."] }
+  ] },
+{
+  day:2, star:false, title:"Screening versus comprehensive diagnostic interview",
+  obj:"Distinguish a screening interview from a comprehensive diagnostic interview and state when each is appropriate",
+  hook:"A screen finds who needs a closer look; only a full interview can say what is actually there.",
+  framework:["<b>Screening interview:</b> brief, standardized, high sensitivity — designed to catch possible cases, not to diagnose. Examples: PHQ-2/PHQ-9, GAD-7, AUDIT-C, CAGE, MDQ.","<b>Comprehensive diagnostic interview:</b> full history, MSE, criteria-based assessment against DSM-5-TR, differential, and formulation — the only route to a diagnosis.","<b>When to screen:</b> routine care, primary care, annual visits, and any setting where prevalence is low and cases are easily missed.","<b>When to go comprehensive:</b> a positive screen, a new psychiatric presentation, a referral question, or any decision that changes treatment.","<b>What a screen cannot do:</b> a positive screen is not a diagnosis, a negative screen does not rule out illness, and no screen measures severity well enough to choose treatment alone."],
+  table:{caption:"Screening vs comprehensive interview", head:["","Screening","Comprehensive"], rows:[
+    ["Purpose","Detect possible cases","Establish a diagnosis"],
+    ["Length","Minutes; a few questions","An hour or more; full history and MSE"],
+    ["Tools","PHQ-2, GAD-7, AUDIT-C, CAGE","DSM-5-TR criteria, structured or semi-structured interview"],
+    ["Positive result","Needs a full diagnostic assessment","Diagnosis, differential, and plan"],
+    ["Negative result","Lowers probability; does not exclude illness","Illness excluded only if criteria are assessed and absent"]]},
+  disc:"Diagnosing on a screen alone is the classic error · A negative screen treated as a rule-out misses cases · Using a 30-minute screen where a comprehensive interview is indicated wastes the visit · Screening without a follow-up plan for positives is pointless",
+  first:"Screen broadly in routine care, then follow every positive screen with a criteria-based diagnostic interview before naming a diagnosis or starting treatment.",
+  traps:["Starting an SSRI because the PHQ-9 is 14 — the score supports further assessment, not a diagnosis.","Reassuring a patient with a negative MDQ who describes clear manic episodes — screens miss cases.","Using a depression screen to monitor treatment and never re-interviewing when the score does not move."],
+  checks:[
+    { stem:"A 52-year-old man scores 4 on the PHQ-2 at his annual primary care visit. He reports low mood and poor sleep for the past month.",
+      lead:"Which of the following is the most appropriate next step?",
+      opts:["Diagnose major depressive disorder and start an SSRI today","Reassure him because screening tests are always wrong","Refer him for electroconvulsive therapy","Follow with a comprehensive diagnostic interview using DSM-5-TR criteria","Repeat the PHQ-2 in one year regardless of symptoms"],
+      ans:3,
+      why:"A positive PHQ-2 mandates a <b>comprehensive diagnostic interview using DSM-5-TR criteria</b> — the screen detects possible cases, it does not diagnose them. Starting an SSRI or referring for ECT on a two-question screen skips the diagnosis; reassurance ignores a true positive; and waiting a year ignores current symptoms.",
+      angles:["<b>PHQ-2 then PHQ-9:</b> a positive PHQ-2 is usually followed by the PHQ-9 for severity — still a screen, still not a diagnosis.","<b>What the interview adds:</b> duration, prior episodes, suicidality, psychosis, substance use, and medical mimics the screen never asks about."] },
+    { stem:"A resident plans to use the GAD-7 to diagnose generalized anxiety disorder in a new patient and to choose her medication dose from the score.",
+      lead:"Which of the following best characterizes this plan?",
+      opts:["A GAD-7 score of 10 or higher establishes the diagnosis","Screening instruments replace the clinical interview","A negative screen rules out anxiety permanently","Screening is only useful in children","A positive screen indicates the need for a full diagnostic assessment, not a diagnosis by itself"],
+      ans:4,
+      why:"A <b>positive screen indicates the need for a full diagnostic assessment, not a diagnosis</b> — the GAD-7 measures symptom severity over two weeks, not DSM-5-TR criteria, duration, or functional impairment. No cutoff establishes GAD, screens never replace the interview, and a negative screen does not permanently exclude anxiety.",
+      angles:["<b>What the GAD-7 is good for:</b> tracking severity over time once the diagnosis is established.","<b>Criteria the screen misses:</b> six months' duration, excessive worry that is difficult to control, and impairment — all required for GAD."] }
+  ] },
+{
+  day:2, star:false, title:"The substance use history",
+  obj:"Obtain a substance use history including age of onset, quantity and frequency, route, withdrawal symptoms, prior treatment attempts, and consequences",
+  hook:"'Do you use drugs?' gets a no. A structured substance history gets the truth — and the withdrawal risk.",
+  framework:["<b>Each substance, separately:</b> alcohol, cannabis, stimulants, opioids, benzodiazepines, nicotine, and others — including prescription and over-the-counter drugs.","<b>Age of onset, quantity, frequency, route:</b> how much, how often, how taken — smoked, injected, oral — and when use escalated.","<b>Last use and withdrawal:</b> time of last use and any prior withdrawal symptoms, seizures, or delirium tremens — withdrawal can kill and changes the admission plan.","<b>Tolerance and loss of control:</b> needing more for the same effect, using more or longer than intended, failed attempts to cut down.","<b>Consequences:</b> medical, legal, occupational, relational, and financial harm — consequences, not just consumption, define the disorder.","<b>Prior treatment and readiness:</b> detox, rehabilitation, mutual-help groups, medications tried; and readiness to change, which shapes the intervention."],
+  disc:"Asking only 'do you use drugs?' misses alcohol, prescription drugs, and nicotine · Quantity without last use misses withdrawal timing · No withdrawal history means a preventable seizure or DTs on the ward · Consequences skipped means severity is underestimated",
+  first:"Ask about each substance by name, nonjudgmentally — 'How much alcohol in a typical week?' — then pin down last use and any prior withdrawal before the patient leaves.",
+  traps:["Accepting 'social drinking' at face value when the collateral describes daily use and missed work.","Documenting quantity but never asking about withdrawal — the highest-stakes omission in this history.","Forgetting nicotine, caffeine, and prescribed benzodiazepines, which all have withdrawal syndromes."],
+  checks:[
+    { stem:"A 38-year-old man comes to the emergency department with tremor, diaphoresis, and nausea. He says he drinks 'a few beers' and wants to go home.",
+      lead:"Which of the following is the most important history to obtain before disposition?",
+      opts:["Age of onset, quantity and frequency, route, last drink, prior withdrawal symptoms, and prior treatment","Quantity of alcohol only, without asking about withdrawal","Family history of alcohol use only","Employment history only","Review of systems only"],
+      ans:0,
+      why:"The <b>full substance history — quantity, last drink, and prior withdrawal</b> — determines whether he is in withdrawal and whether he needs monitored detox; tremor and diaphoresis already suggest it. Quantity alone, family history alone, or employment history alone all omit the withdrawal risk that decides admission versus discharge.",
+      angles:["<b>Withdrawal timeline:</b> symptoms begin 6–12 hours after the last drink, seizures at 12–48 hours, delirium tremens at 48–96 hours.","<b>Objective corroboration:</b> collateral, prior admissions for withdrawal, and a CIWA-Ar score quantify what the history suggests."] },
+    { stem:"A 24-year-old woman says she 'only drinks socially.' Her boyfriend reports daily vodka use, missed work, and a prior episode of confusion and shaking after she stopped drinking for a day.",
+      lead:"Which of the following is the most appropriate next step?",
+      opts:["Accept her report and document no alcohol use disorder","Confront her angrily about lying","Order a liver biopsy","Explore consequences and prior withdrawal nonjudgmentally and assess readiness to change","Prescribe disulfiram without further assessment"],
+      ans:3,
+      why:"<b>Exploring consequences and prior withdrawal nonjudgmentally, and assessing readiness to change</b>, keeps the alliance while gathering the history that establishes the diagnosis and the withdrawal risk. Accepting the minimized report misses the disorder, confrontation shuts her down, a biopsy does not diagnose use, and disulfiram without assessment is unsafe.",
+      angles:["<b>Motivational interviewing:</b> open questions and reflections about her own reasons for change work better than confrontation.","<b>Withdrawal history first:</b> a prior episode of shaking after stopping means future withdrawal needs medical supervision."] }
+  ] },
+{
+  day:2, star:true, title:"The complete mental status examination",
+  obj:"★ Perform and document a complete mental status examination, including appearance, behavior, speech, mood, affect, thought process, thought content, perception, cognition, insight, and judgment",
+  hook:"The MSE is the psychiatric physical exam — describe what you see and hear, quote the patient, and keep interpretation out of the observations.",
+  framework:["<b>Appearance and behavior:</b> grooming, dress, hygiene, posture, eye contact, psychomotor activity (agitation or retardation), and cooperativeness.","<b>Speech:</b> rate, volume, rhythm, latency, and quantity — pressured, slow, loud, mute, or normal.","<b>Mood and affect:</b> mood as the patient reports it over time; affect as you observe it now — range, reactivity, stability, appropriateness.","<b>Thought process and content:</b> how thoughts connect (process) and what they are about (content) — delusions, obsessions, suicidal and homicidal ideation.","<b>Perception:</b> hallucinations by modality, illusions, and depersonalization or derealization.","<b>Cognition, insight, judgment:</b> orientation, attention, memory, language, visuospatial and executive function; awareness of illness; and real and hypothetical decision-making."],
+  table:{caption:"MSE domains — what to observe in each", head:["Domain","Observe"], rows:[
+    ["Appearance / behavior","Grooming, dress, hygiene, posture, eye contact, psychomotor activity, cooperation"],
+    ["Speech","Rate, volume, rhythm, latency, quantity — pressured, slow, loud, mute"],
+    ["Mood / affect","Mood: patient's sustained report. Affect: observed range, reactivity, stability, congruence"],
+    ["Thought process","How ideas connect: linear, circumstantial, tangential, flight of ideas, loose associations"],
+    ["Thought content","Delusions by type, obsessions, suicidal and homicidal ideation"],
+    ["Perception","Hallucinations by modality; illusions; depersonalization / derealization"],
+    ["Cognition","Orientation, attention, memory, language, visuospatial, executive function"],
+    ["Insight / judgment","Awareness of illness and need for treatment; hypothetical and real decisions"]]},
+  disc:"Interpretations recorded as observations ('paranoid') instead of quotes and behavior · Mood and affect conflated · Cognition skipped because the patient 'seems fine' · Insight and judgment omitted — then the plan has no adherence strategy",
+  first:"Document descriptively and quote the patient: 'States, \"the nurses are poisoning my food\"' — not 'patient is paranoid.'",
+  traps:["Copying yesterday's MSE forward — the MSE is a snapshot of today, and a stale one hides change.","Writing 'MSE unremarkable' for a patient you barely examined.","Describing affect as a mood ('flat mood') — mood is reported, affect is observed."],
+  checks:[
+    { stem:"A 55-year-old man is disheveled, mumbling, and pacing the unit. A resident writes in the note: 'Patient is paranoid and psychotic.'",
+      lead:"Which of the following is the best documentation of the mental status examination?",
+      opts:["'Patient is paranoid' is sufficient documentation","Describe observations and quote the patient: 'States, \"the nurses are poisoning my food,\" paces the room, speech rapid and loud'","Document only the diagnosis and omit the MSE","Omit the MSE because the patient is uncooperative","Copy the previous day's MSE into today's note"],
+      ans:1,
+      why:"The MSE must <b>describe observations and quote the patient</b> — the quote and the observed behavior are the evidence; 'paranoid' is an interpretation, not an observation. Documenting only the diagnosis, omitting the MSE, or copying a stale one all leave the record without the findings that justify the assessment.",
+      angles:["<b>Interpretation belongs later:</b> 'paranoid' goes in the assessment, supported by the quoted observations above it.","<b>Uncooperative is still examinable:</b> appearance, behavior, speech, and observed affect can all be documented without the patient's cooperation."] },
+    { stem:"A 29-year-old woman says her mood is 'fine,' but she is tearful throughout the interview, speaks slowly, and wrings her hands.",
+      lead:"Which of the following best describes the mental status finding?",
+      opts:["Mood is tearful","Affect is fine","Thought content is tearful","Insight is tearful","Mood is reported as fine while affect is dysphoric with psychomotor agitation"],
+      ans:4,
+      why:"<b>Mood is the patient's report ('fine') while affect is what you observe</b> — here tearful, dysphoric affect with psychomotor agitation (hand-wringing), incongruent with the reported mood. Calling the mood tearful or the affect fine swaps the two domains; thought content and insight describe different things entirely.",
+      angles:["<b>Incongruence is a finding:</b> mood–affect mismatch is documented, not resolved by picking one side.","<b>Psychomotor signs:</b> hand-wringing, slowed speech, and tearfulness are observable data — record them, then interpret."] }
+  ] },
+{
+  day:2, star:false, title:"Mood versus affect",
+  obj:"Distinguish mood from affect and describe affect by range, reactivity, stability, and appropriateness",
+  hook:"Mood is the weather over weeks; affect is the sky right now. Confusing them loses the diagnosis.",
+  framework:["<b>Mood:</b> the patient's sustained, subjective emotional state over days to weeks — reported by the patient: euthymic, dysphoric, depressed, elated, irritable, anxious.","<b>Affect:</b> the observable expression of emotion in the moment — what you see and hear during the interview.","<b>Range:</b> the breadth of emotional expression — full, restricted, blunted, or flat.","<b>Reactivity:</b> how readily affect shifts with the topic — reactive versus unreactive; a euthymic patient brightens and saddens appropriately.","<b>Stability:</b> how sustained the affect is — stable versus labile, where affect shifts rapidly and intensely.","<b>Appropriateness (congruence):</b> whether affect matches the content and the reported mood — laughing while describing a death is incongruent."],
+  table:{caption:"Mood vs affect", head:["","Mood","Affect"], rows:[
+    ["Source","Patient's report","Clinician's observation"],
+    ["Time frame","Sustained — days to weeks","Momentary — during the interview"],
+    ["Descriptors","Euthymic, dysphoric, elated, irritable, anxious","Full, restricted, blunted, flat, labile, incongruent"],
+    ["Assessed by","'How has your mood been?'","Watching range, reactivity, stability, appropriateness"]]},
+  disc:"'Flat mood' is a category error — flatness is affect · Labile affect called a mood disorder · Affect judged only by smiling or crying, ignoring range and reactivity · Congruence never assessed, so incongruent affect is missed",
+  first:"Ask the patient for mood ('How have you been feeling over the past two weeks?'), then describe affect in your own words by range, reactivity, stability, and appropriateness.",
+  traps:["Documenting 'mood: flat' — say 'affect flat, mood dysphoric by report' instead.","Calling a patient euthymic because they smiled once — one smile is not a sustained mood.","Missing labile affect in mania because the patient reports feeling 'great.'"],
+  checks:[
+    { stem:"A 38-year-old woman reports feeling 'sad for three weeks,' but she laughs and jokes throughout the interview. Her affect shifts readily and shows a full range.",
+      lead:"Which of the following best describes her mood and affect?",
+      opts:["Mood is euthymic and affect is dysphoric","Mood and affect are the same thing, so either term works","Mood is dysphoric by report while affect is full, reactive, and incongruent with the reported mood","Affect is sad and mood is laughing","No mood or affect abnormality is present"],
+      ans:2,
+      why:"<b>Mood is dysphoric by her report while affect is full, reactive, and incongruent</b> with that mood — the two domains are assessed separately, and the mismatch itself is a finding. Calling the mood euthymic ignores her report, calling affect sad ignores what you observed, and the terms are not interchangeable.",
+      angles:["<b>Incongruence points somewhere:</b> consider mania, psychosis, or a patient minimizing — the mismatch is a prompt, not an error.","<b>Reactivity is preserved here:</b> full range and ready shifting argue against the blunted affect of schizophrenia or severe depression."] },
+    { stem:"A 40-year-old man with schizophrenia sits immobile through a 30-minute interview. His face shows almost no expression, his voice is monotone, and he makes few gestures.",
+      lead:"Which of the following is the best term for his affect?",
+      opts:["Flat affect with restricted range","Labile affect","Euphoric mood","Circumstantial thought process","Pressured speech"],
+      ans:0,
+      why:"<b>Flat affect with restricted range</b> describes an almost absent emotional expression sustained across the interview — a negative symptom of schizophrenia. Labile affect is the opposite (rapid shifting), euphoric mood is a reported state, and circumstantiality and pressured speech describe thought and speech, not affect.",
+      angles:["<b>Flat vs blunted:</b> flat is near-absent expression; blunted is reduced but present — the distinction is one of degree.","<b>Negative symptoms cluster:</b> flat affect travels with alogia, avolition, anhedonia, and asociality — the 5 A's."] }
+  ] },
+{
+  day:3, star:false, title:"Thought process abnormalities",
+  obj:"Distinguish thought process abnormalities (circumstantiality, tangentiality, flight of ideas, loose associations, perseveration, thought blocking) and state the disorders in which each appears",
+  hook:"Listen to how ideas connect, not just what they say — the pattern of thinking names the disorder.",
+  framework:["<b>Circumstantiality:</b> speech is over-detailed and digressive but eventually reaches the point — common in obsessive-compulsive personality traits and sometimes in normal anxious speech.","<b>Tangentiality:</b> the patient drifts from the question and never returns to it — seen in schizophrenia and mania.","<b>Flight of ideas:</b> rapid topic shifts with understandable (if thin) links, often with pressured speech — classic for mania.","<b>Loose associations:</b> ideas connected by illogical or absent links, derailment — the hallmark of schizophrenia.","<b>Perseveration:</b> repeating the same word, phrase, or idea despite attempts to move on — seen in frontal lobe disease, dementia, and sometimes schizophrenia.","<b>Thought blocking:</b> speech stops abruptly mid-sentence, then resumes on a new topic — seen in schizophrenia."],
+  table:{caption:"Thought process abnormalities — definition and classic disorder", head:["Abnormality","Definition","Classic disorder"], rows:[
+    ["Circumstantiality","Over-detailed, digressive, but eventually reaches the point","Obsessive traits; anxious speech"],
+    ["Tangentiality","Drifts from the question and never returns","Schizophrenia, mania"],
+    ["Flight of ideas","Rapid topic shifts with thin but understandable links","Mania"],
+    ["Loose associations","Illogical or absent links between ideas","Schizophrenia"],
+    ["Perseveration","Repeats the same word or idea despite redirection","Frontal lobe disease, dementia"],
+    ["Thought blocking","Abrupt stop mid-sentence, resumes on a new topic","Schizophrenia"]]},
+  disc:"Flight of ideas vs loose associations is the mania-vs-schizophrenia fork · Circumstantiality called tangentiality loses the eventual return to the point · Perseveration mistaken for stubbornness · Thought blocking missed when the patient just 'trails off'",
+  first:"Ask an open question, let the patient speak uninterrupted, and track whether each idea links to the last — and whether the answer ever comes back to the question.",
+  traps:["Labeling any fast talker as having flight of ideas — pressured speech without topic shifts is not flight of ideas.","Calling loose associations 'tangentiality' when the links are absent rather than merely drifting.","Forgetting that circumstantiality eventually reaches the point — that return is the discriminator."],
+  checks:[
+    { stem:"A 24-year-old man with mania says: 'I started a business, then I remembered my car, then the car needs gas, gas is expensive, the economy is crashing, I should buy gold...' His speech is rapid and pressured.",
+      lead:"Which of the following best describes his thought process?",
+      opts:["Circumstantiality","Thought blocking","Perseveration","Flight of ideas","Loose associations"],
+      ans:3,
+      why:"<b>Flight of ideas</b> is rapid topic-shifting with thin but understandable links — business to car to gas to economy — with pressured speech, the classic manic pattern. Circumstantiality would eventually return to the point, loose associations would lack even these thin links, perseveration repeats one idea, and thought blocking stops abruptly.",
+      angles:["<b>Flight of ideas vs loose associations:</b> the links in mania are understandable; in schizophrenia they are illogical or absent — the key fork.","<b>Pressured speech plus flight of ideas:</b> together they are among the most specific findings for a manic episode."] },
+    { stem:"A 31-year-old woman with schizophrenia says: 'The television... the television watches... watches are time... time is a river... rivers flow to the sea.' She shows no awareness that the connections are odd.",
+      lead:"Which of the following best describes her thought process?",
+      opts:["Circumstantiality — she eventually returns to the point","Loose associations, with illogical connections between ideas","Flight of ideas with goal-directed rapid speech","Perseveration on a single word","Normal linear thinking"],
+      ans:1,
+      why:"<b>Loose associations</b> connect ideas by clang or illogical links — television to watches to time to river — without a coherent thread, the hallmark of schizophrenia. She never returns to the point, so it is not circumstantiality; the speech is not rapid and goal-directed, so it is not flight of ideas; and perseveration would repeat one idea rather than derailing through many.",
+      angles:["<b>Clang associations:</b> links by sound ('television... watches') rather than meaning are a form of loose association.","<b>Derailment:</b> the same phenomenon is called derailment when the patient slips off track mid-sentence — the term varies, the pattern does not."] }
+  ] },
+{
+  day:3, star:false, title:"Thought content abnormalities",
+  obj:"Distinguish thought content abnormalities, including delusions by type (persecutory, grandiose, referential, somatic, nihilistic), obsessions, and suicidal and homicidal ideation",
+  hook:"Content is what the patient believes and fears — delusions, obsessions, and suicidal ideas each demand a different response.",
+  framework:["<b>Delusion:</b> a fixed, false belief held despite evidence to the contrary, not shared by the person's culture. Ask: 'How certain are you? What would change your mind?'","<b>Persecutory:</b> being harmed, followed, or conspired against — the most common delusion type.","<b>Grandiose:</b> inflated identity, power, or wealth — common in mania.","<b>Referential:</b> neutral events refer to the patient — the news anchor is speaking to them.","<b>Somatic:</b> false beliefs about the body — infestation, rotting organs, a device implanted.","<b>Nihilistic:</b> the belief that one is dead, the world has ended, or one's organs no longer exist — Cotard syndrome, seen in severe psychotic depression.","<b>Obsession:</b> an intrusive, unwanted thought the patient recognizes as their own and irrational — ego-dystonic, unlike a delusion.","<b>Suicidal and homicidal ideation:</b> always asked directly and documented with specificity — passive versus active, plan, intent, and access."],
+  table:{caption:"Delusion types — examples", head:["Type","Example"], rows:[
+    ["Persecutory","'The neighbors are poisoning my food'"],
+    ["Grandiose","'I am the secret heir to a fortune and will save the world'"],
+    ["Referential","'The news anchor is sending me messages'"],
+    ["Somatic","'There are insects living under my skin'"],
+    ["Nihilistic","'I am already dead; my organs have rotted away'"]]},
+  disc:"A delusion is not an overvalued idea (which the patient can be talked out of) or a cultural belief (shared by the community) · An obsession is recognized as irrational by the patient; a delusion is not · Suicidal ideation never documented as 'denies SI' without asking directly",
+  first:"Ask directly about beliefs and fears, test fixity ('What would convince you otherwise?'), and always ask about suicidal and homicidal ideation by name.",
+  traps:["Arguing with a delusion — it entrenches the belief and breaks the alliance; explore the distress instead.","Calling an intrusive violent thought a delusion when the patient is horrified by it and knows it is irrational — that is an obsession.","Documenting 'no SI/HI' when you never asked the question."],
+  checks:[
+    { stem:"A 48-year-old man states that the CIA implanted a chip in his tooth to broadcast his thoughts. He is certain, unshakable, and has filed complaints with three agencies.",
+      lead:"Which of the following best classifies this belief?",
+      opts:["Obsession","Hallucination","Overvalued idea","Phobia","Persecutory delusion"],
+      ans:4,
+      why:"A <b>persecutory delusion</b> is a fixed, false belief of being harmed or monitored, held despite contrary evidence. An obsession is recognized as irrational by the patient; a hallucination is a perception without a stimulus; an overvalued idea can be shaken by argument; and a phobia is a fear, not a belief.",
+      angles:["<b>Test fixity:</b> 'What evidence would change your mind?' — a delusion survives the question; an overvalued idea does not.","<b>Somatic flavor:</b> the implanted-chip content is somatic in theme but persecutory in structure — type follows the belief, not the body part."] },
+    { stem:"A 26-year-old new mother has intrusive thoughts about stabbing her baby. She is horrified by them, avoids knives, and says she knows the thoughts are irrational and 'come from my own mind.'",
+      lead:"Which of the following best classifies these thoughts?",
+      opts:["Persecutory delusion","Command hallucination","Obsession, distinguished from a delusion by retained insight and ego-dystonic quality","Thought broadcasting","Grandiose delusion"],
+      ans:2,
+      why:"These are <b>obsessions — intrusive, unwanted thoughts recognized as her own and irrational</b>, ego-dystonic and horrifying to her. A delusion would be held as true; a command hallucination is heard as a voice; thought broadcasting is a delusion that thoughts are transmitted; and nothing here is grandiose.",
+      angles:["<b>Risk assessment still required:</b> intrusive harm thoughts in a new mother need a careful risk assessment — obsessions do not equal intent, but the question must be asked.","<b>Postpartum OCD:</b> intrusive harm obsessions are common postpartum and respond to SSRIs and exposure therapy — the diagnosis changes the treatment."] }
+  ] },
+{
+  day:3, star:false, title:"Hallucinations by sensory modality",
+  obj:"Distinguish hallucinations by sensory modality and state the diagnostic significance of auditory hallucinations in psychosis, visual hallucinations in delirium, and hypnagogic hallucinations in narcolepsy",
+  hook:"Ask what the voices look like — the sense that hallucinates names the disease.",
+  framework:["<b>Auditory:</b> hearing voices — commenting, conversing, or commanding — in clear consciousness is the hallmark of a primary psychotic disorder such as schizophrenia.","<b>Visual:</b> seeing things that are not there — animals, people, shapes — in a fluctuating, inattentive patient points to delirium, Lewy body dementia, or substance withdrawal, not schizophrenia.","<b>Tactile:</b> formication — the sensation of insects crawling on skin — suggests cocaine or amphetamine use, or alcohol withdrawal (delirium tremens).","<b>Olfactory and gustatory:</b> smelling or tasting things that are not there — consider temporal lobe epilepsy and, less often, brain tumors.","<b>Hypnagogic and hypnopompic:</b> hallucinations while falling asleep or waking — occur in narcolepsy and also in healthy people under sleep deprivation.","<b>Always ask:</b> modality, content, timing, whether the patient knows they are not real, and whether consciousness is clear or clouded."],
+  table:{caption:"Hallucination modality — diagnostic significance", head:["Modality","Most significant association"], rows:[
+    ["Auditory, clear consciousness","Primary psychotic disorder (schizophrenia)"],
+    ["Visual, fluctuating attention","Delirium — urgent medical evaluation"],
+    ["Visual, parkinsonism, fluctuating cognition","Lewy body dementia"],
+    ["Tactile (formication)","Cocaine/amphetamine use; alcohol withdrawal"],
+    ["Olfactory / gustatory","Temporal lobe epilepsy"],
+    ["Hypnagogic / hypnopompic","Narcolepsy (also normal with sleep deprivation)"]]},
+  disc:"Visual hallucinations in 'schizophrenia' should trigger a delirium workup · Hypnagogic hallucinations called psychosis leads to the wrong drug · Tactile hallucinations without a substance history miss the cause · Never documenting whether consciousness was clear",
+  first:"When a patient reports hallucinations, pin down the sense, the content, and whether consciousness was clear — then let the modality drive the differential.",
+  traps:["Assuming all hallucinations mean schizophrenia — modality matters more than the mere presence of hallucinations.","Missing delirium because the patient is young — post-operative and ICU delirium are common at any age.","Forgetting to ask whether the patient recognizes the hallucination as unreal — insight into the experience changes the differential."],
+  checks:[
+    { stem:"A 68-year-old man on post-operative day 2 sees spiders on the wall, is disoriented to place, and cannot sustain attention. His level of alertness fluctuates through the day.",
+      lead:"Which of the following is the most likely significance of his hallucinations?",
+      opts:["Visual hallucinations in a fluctuating, inattentive patient suggest delirium and require urgent medical evaluation","Visual hallucinations confirm schizophrenia","Visual hallucinations are typical of narcolepsy","Hallucinations are expected after surgery and need no workup","The patient is malingering"],
+      ans:0,
+      why:"<b>Visual hallucinations with fluctuating attention and disorientation are delirium until proven otherwise</b> and demand an urgent medical workup for infection, medications, metabolic derangement, or hypoxia. Schizophrenia presents with auditory hallucinations in clear consciousness; narcolepsy gives hypnagogic hallucinations; and post-operative hallucinations are never 'expected' without evaluation.",
+      angles:["<b>Delirium workup:</b> vitals, oxygen, glucose, electrolytes, infection screen, and a medication review — especially anticholinergics and sedatives.","<b>Why not schizophrenia:</b> first onset at 68 with visual hallucinations and clouded consciousness is not a primary psychotic disorder."] },
+    { stem:"A 22-year-old man hears two voices commenting on his actions throughout the day. He is alert, oriented, and has clear consciousness. There is no fever, substance use, or recent medical illness.",
+      lead:"Which of the following is the most likely significance of his hallucinations?",
+      opts:["Hypnagogic hallucination of narcolepsy","Auditory hallucinations in clear consciousness suggest a primary psychotic disorder","Visual hallucinations of delirium","Tactile hallucinations of cocaine use","Olfactory hallucinations of temporal lobe epilepsy"],
+      ans:1,
+      why:"<b>Auditory hallucinations in clear consciousness</b> — voices commenting on behavior — are the classic presentation of a primary psychotic disorder such as schizophrenia. Hypnagogic hallucinations occur at sleep onset, delirium gives visual hallucinations with clouded consciousness, and the modality here is auditory, not tactile or olfactory.",
+      angles:["<b>Commenting vs conversing voices:</b> third-person commentary is highly characteristic of schizophrenia.","<b>Next step:</b> a first-episode psychosis workup — medical, substance, and thyroid causes must still be excluded before the diagnosis is final."] }
+  ] },
+{
+  day:3, star:false, title:"Bedside cognition",
+  obj:"Assess cognition at the bedside, including orientation, attention, memory, language, visuospatial function, and executive function, and distinguish a screening examination from formal neuropsychological testing",
+  hook:"Orientation intact does not mean cognition intact — test each domain, and know when the bedside is not enough.",
+  framework:["<b>Orientation:</b> person, place, time, situation — the crudest screen; intact orientation does not exclude impairment.","<b>Attention:</b> digit span forward and backward, months of the year backward, serial 7s — the domain that fails first in delirium.","<b>Memory:</b> immediate (repeat three words), recent (recall them at five minutes), and remote (historical facts) — delayed recall fails early in Alzheimer disease.","<b>Language:</b> naming, repetition, comprehension, fluency — word-finding difficulty versus fluent but empty speech.","<b>Visuospatial:</b> clock drawing, copying intersecting pentagons — impaired early in Lewy body and vascular dementia.","<b>Executive function:</b> abstraction ('What do an apple and an orange have in common?'), Trails B, judgment in novel situations — the frontal lobe domain.","<b>Screening vs formal testing:</b> bedside screening is brief and sensitive but not diagnostic; formal neuropsychological testing takes hours, is normed by age and education, and maps each domain in detail."],
+  disc:"Orientation intact mistaken for intact cognition · Attention never tested, so delirium is missed · Delayed recall skipped — the most sensitive bedside memory test · A screening score treated as a diagnosis without formal testing or history",
+  first:"Test attention first (months backward), then three-word recall at five minutes, then clock drawing — three bedside tests that separate delirium, Alzheimer disease, and normal aging.",
+  traps:["Stopping at orientation — a patient with early Alzheimer disease is often fully oriented.","Testing memory with recognition ('Was it apple?') instead of free recall — recognition is preserved longer and hides the deficit.","Ordering formal neuropsychological testing before a bedside screen and a basic medical workup."],
+  checks:[
+    { stem:"An 80-year-old woman is brought by her family for forgetfulness. She is oriented to person, place, and time, repeats three words immediately, recalls 0 of 3 at five minutes, and cannot copy intersecting pentagons.",
+      lead:"Which of the following is the best interpretation?",
+      opts:["Cognition is intact because orientation is intact","Formal neuropsychological testing is required before any conclusion can be drawn","Impaired delayed recall and visuospatial function suggest a memory disorder requiring further evaluation","The findings are explained by depression alone","No further testing is needed"],
+      ans:2,
+      why:"<b>Impaired delayed recall with intact immediate recall plus visuospatial failure</b> is the classic bedside pattern of a memory disorder — most often Alzheimer disease — and requires further evaluation. Intact orientation does not exclude impairment; depression alone does not explain this pattern; and while formal testing helps, the bedside findings already mandate workup.",
+      angles:["<b>Immediate vs delayed recall:</b> intact immediate recall with failed delayed recall localizes to memory consolidation, not attention.","<b>Next steps:</b> functional history, collateral, labs (TSH, B12), and imaging — the reversible causes must be excluded first."] },
+    { stem:"A 70-year-old man is acutely confused overnight. He cannot sustain attention, repeats only 3 digits forward, and his alertness fluctuates hour to hour. He recalls 2 of 3 words when prompted.",
+      lead:"Which cognitive domain is most impaired, and what does it suggest?",
+      opts:["Memory — suggests Alzheimer disease","Language — suggests a stroke","Visuospatial function — suggests Lewy body dementia","Attention, which is the hallmark deficit of delirium","Executive function — suggests frontotemporal dementia"],
+      ans:3,
+      why:"<b>Attention is the hallmark deficit of delirium</b> — the inability to sustain focus, with fluctuating alertness and acute onset, defines it. Alzheimer disease is gradual with memory failure and preserved attention early; a stroke would give a focal deficit; and Lewy body dementia is a chronic course, not an overnight change.",
+      angles:["<b>Bedside attention tests:</b> digit span, months backward, and sustained attention to a task — quick and decisive at the bedside.","<b>Delirium is a medical emergency:</b> find the cause — infection, medication, metabolic derangement, withdrawal — and treat it."] }
+  ] },
+{
+  day:4, star:false, title:"MMSE and MoCA — brief cognitive screening",
+  obj:"Apply and interpret brief cognitive screening instruments (Mini-Mental State Examination, Montreal Cognitive Assessment) and state their limitations in detecting mild impairment",
+  hook:"The MMSE misses mild impairment; the MoCA catches it — pick the instrument for the question you are asking.",
+  framework:["<b>MMSE (30 points):</b> orientation (10), registration (3), attention/calculation (5), recall (3), language and praxis (9). Traditional cutoff around 24 — below that suggests impairment.","<b>MoCA (30 points):</b> visuospatial/executive (5), naming (3), attention (6), language (3), abstraction (2), delayed recall (5), orientation (6). Cutoff below 26 suggests impairment.","<b>MoCA is more sensitive to mild impairment:</b> it tests executive function and abstraction, which the MMSE barely touches — a patient can score 29/30 on the MMSE and still be impaired.","<b>Both are screens, not diagnoses:</b> neither establishes the cause of impairment; both require history, functional assessment, labs, and often imaging.","<b>Limitations:</b> education, language, culture, hearing, and vision all shift scores; a low score in a person with four years of schooling means something different than the same score in a college graduate.","<b>Use them to track change:</b> a falling score over months matters more than any single number."],
+  table:{caption:"MMSE vs MoCA", head:["","MMSE","MoCA"], rows:[
+    ["Points","30","30 (add 1 point if ≤12 years of education)"],
+    ["Cutoff","Below ~24 suggests impairment","Below 26 suggests impairment"],
+    ["Strength","Widely known; good for moderate–severe impairment","Sensitive to mild impairment and executive dysfunction"],
+    ["Weakness","Insensitive to mild impairment; ceiling effect in educated patients","Harder to administer; education-sensitive"],
+    ["Best use","Tracking established dementia","Detecting mild cognitive impairment"]]},
+  disc:"A normal MMSE treated as a rule-out for mild impairment · A low MoCA in a low-education patient called dementia without context · A screening score used as a diagnosis without history or workup · Scores compared across different instruments",
+  first:"When mild impairment is suspected despite a normal MMSE, give the MoCA — then interpret the score against education, language, and function, not in isolation.",
+  traps:["Reassuring a patient with a 29/30 MMSE who can no longer manage finances — the MMSE does not test that.","Diagnosing Alzheimer disease from a MoCA of 22 without a functional history or reversible-cause workup.","Forgetting the MoCA education adjustment — one point is added for 12 or fewer years of education."],
+  checks:[
+    { stem:"A 72-year-old retired teacher with 12 years of education is forgetful and struggles with household finances. His MMSE is 29/30. His daughter says he has declined over the past year.",
+      lead:"Which of the following is the most appropriate next step?",
+      opts:["Reassure him — an MMSE of 29 rules out impairment","Diagnose dementia on the MMSE alone","Repeat the MMSE in five years","Order a brain biopsy","Administer the MoCA, which is more sensitive to mild impairment and executive dysfunction"],
+      ans:4,
+      why:"The <b>MoCA is more sensitive to mild impairment and executive dysfunction</b> — a patient can score near-perfectly on the MMSE yet fail the MoCA's executive and abstraction items, and functional decline (finances) is the clinical signal that matters. Reassurance ignores the functional history, and the MMSE alone neither diagnoses nor excludes dementia.",
+      angles:["<b>Ceiling effect:</b> the MMSE tops out in educated patients — it was designed for moderate impairment, not early detection.","<b>Function is the arbiter:</b> impairment that affects daily function separates mild cognitive impairment from dementia."] },
+    { stem:"An 85-year-old woman with four years of formal education scores 22/30 on the MoCA. She lives independently, manages her medications, and cooks for herself.",
+      lead:"Which of the following is the best interpretation?",
+      opts:["Interpret cautiously — low education lowers scores, so the result must be weighed with history, function, and further testing","A score below 26 proves Alzheimer disease","The MoCA is invalid in older adults","Repeat the MMSE instead because the MoCA is not scored","Diagnose mild impairment and start donepezil today"],
+      ans:0,
+      why:"Scores must be <b>interpreted against education, language, and function</b> — four years of schooling lowers MoCA performance, and her intact independent function argues against dementia. No cutoff proves Alzheimer disease, the MoCA is valid in older adults, and treatment never follows a single screening score.",
+      angles:["<b>Education adjustment:</b> the MoCA adds one point for 12 or fewer years of education — and even then, norms differ by schooling.","<b>Function decides the diagnosis:</b> preserved independence points toward mild impairment at most, not dementia."] }
+  ] },
+{
+  day:4, star:false, title:"Insight and judgment",
+  obj:"Assess insight and judgment and state how impaired insight changes the management plan",
+  hook:"A patient who does not believe they are ill will not take the treatment — insight changes the plan more than the diagnosis does.",
+  framework:["<b>Insight:</b> the patient's awareness that they have an illness, understanding of its cause, and recognition that treatment is needed — graded poor, fair, or good.","<b>Judgment:</b> the ability to make sound decisions — tested by hypothetical situations ('What would you do if you found a wallet?') and by real-life choices (spending, relationships, safety).","<b>Poor insight is common</b> in psychosis, mania, and anosognosia after brain injury — and it is the strongest predictor of nonadherence.","<b>How it changes the plan:</b> psychoeducation and alliance-building first; involve family and supports; simplify the regimen; consider long-acting injectable formulations; and, when risk is high, consider involuntary treatment.","<b>Insight is not agreement:</b> a patient can disagree with the exact diagnosis yet recognize they need help — that partial insight is workable.","<b>Judgment vs insight:</b> a patient can have intact insight into depression yet show poor judgment in spending or relationships during a manic episode."],
+  disc:"Insight equated with agreeing with the psychiatrist's exact diagnosis · Poor insight treated as willful noncompliance · Judgment never tested, so the discharge plan ignores real-world risk · Insight assumed to be fixed rather than something treatment can improve",
+  first:"Ask 'What do you think is causing this?' and 'Do you think treatment could help?' — then test judgment with a hypothetical and a real-life decision.",
+  traps:["Documenting 'insight: poor' without saying what the patient actually believes — the belief is the finding.","Assuming insight is all-or-nothing — partial insight is common and is the foothold for treatment.","Confusing poor insight with lack of capacity — they overlap but are assessed separately."],
+  checks:[
+    { stem:"A 50-year-old man with schizophrenia refuses his antipsychotic, saying, 'I am not ill — the medication is poison.' He has stopped treatment three times before, each time relapsing within weeks.",
+      lead:"Which of the following best describes his insight and its implication?",
+      opts:["Good insight, because he has a coherent explanation","Poor insight, which predicts nonadherence and changes the plan toward psychoeducation, alliance-building, and consideration of long-acting formulations","Good judgment, because he is making a health decision","Intact cognition, because he can argue his position","Full decision-making capacity by definition"],
+      ans:1,
+      why:"<b>Poor insight predicts nonadherence and changes the plan</b> — toward psychoeducation, alliance-building, simplification, and long-acting injectable formulations — rather than simply switching drugs. A coherent argument is not intact cognition, and insight and capacity are separate assessments; his repeated relapse after stopping treatment is the evidence.",
+      angles:["<b>Anosognosia:</b> lack of insight in psychosis is often a symptom of the illness, not denial — arguing against it rarely works.","<b>Long-acting injectables:</b> the practical answer to repeated nonadherence from poor insight — adherence no longer depends on daily belief."] },
+    { stem:"A 35-year-old woman with depression has intact insight into her illness. She is asked what she would do if she found a stamped, addressed envelope on the street.",
+      lead:"What is being assessed by this question?",
+      opts:["Memory","Thought content","Judgment, tested by hypothetical and real-life decision-making","Affect","Speech"],
+      ans:2,
+      why:"Hypothetical scenarios test <b>judgment</b> — the ability to reason through a novel situation and choose a sound course of action. Memory, thought content, affect, and speech are separate MSE domains; judgment is assessed by what the patient would do, not by what they remember or feel.",
+      angles:["<b>Hypothetical vs real:</b> pair the wallet question with a real decision — spending, driving, relationships — for the full picture.","<b>Judgment in mania:</b> classically impaired even when insight is partially preserved — the spending spree is the test result."] }
+  ] },
+{
+  day:4, star:true, title:"The biopsychosocial formulation",
+  obj:"★ Formulate a case using the biopsychosocial model, integrating predisposing, precipitating, perpetuating, and protective factors into a coherent explanation of the presentation",
+  hook:"The formulation answers 'why this patient, why now, and what keeps it going' — in one paragraph that drives the plan.",
+  framework:["<b>Predisposing factors:</b> what made the patient vulnerable — genetics, early adversity, temperament, chronic illness, prior episodes.","<b>Precipitating factors:</b> what triggered this episode — loss, stress, medical illness, substance use, a new medication.","<b>Perpetuating factors:</b> what keeps it going — ongoing stress, avoidance, substance use, poor sleep, interpersonal conflict, nonadherence.","<b>Protective factors:</b> what buffers the illness — supports, employment, coping skills, insight, treatment engagement, faith, housing.","<b>Three axes, one story:</b> each factor is biological, psychological, or social — the formulation weaves them into a coherent explanation, not a list.","<b>The formulation drives the plan:</b> every perpetuating factor is a treatment target; every protective factor is a resource to strengthen."],
+  table:{caption:"The 4 Ps across the biopsychosocial axes", head:["","Biological","Psychological","Social"], rows:[
+    ["Predisposing","Family history; genetics","Perfectionism; early trauma","Poverty; childhood adversity"],
+    ["Precipitating","New medication; illness","A loss or failure","Job loss; bereavement"],
+    ["Perpetuating","Ongoing substance use","Avoidance; rumination","Isolation; conflict at home"],
+    ["Protective","Good physical health","Adaptive coping; insight","Supportive family; employment"]]},
+  disc:"A list of factors with no links between them is not a formulation · Protective factors omitted — the plan then has nothing to build on · 'Chemical imbalance' as the whole explanation · The formulation never connected to the treatment plan",
+  first:"Write the formulation as a story: predisposing vulnerability, plus a precipitant, maintained by perpetuating factors, buffered by protective ones — then match each perpetuating factor to an intervention.",
+  traps:["Listing risk factors without saying how they produced this presentation at this time.","Forgetting protective factors — they change the level of care and the prognosis.","Writing the formulation after the plan, so it never actually informs the plan."],
+  checks:[
+    { stem:"A 21-year-old college student has her first depressive episode after a breakup. She has a family history of depression, perfectionistic traits, has isolated herself in her dorm room, and has supportive parents who call daily.",
+      lead:"Which of the following best completes a biopsychosocial formulation?",
+      opts:["List only the biological factors","State the diagnosis without explaining why the episode occurred now","Attribute the episode solely to the breakup","Integrate predisposing (family history, perfectionism), precipitating (breakup), perpetuating (isolation), and protective (supportive parents) factors into a coherent explanation","List the patient's medications only"],
+      ans:3,
+      why:"A formulation <b>integrates predisposing, precipitating, perpetuating, and protective factors into a coherent explanation</b> — the family history and perfectionism are the vulnerability, the breakup the trigger, isolation what maintains it, and supportive parents the buffer. Biology alone, the trigger alone, or the diagnosis alone all omit the mechanism and the treatment targets.",
+      angles:["<b>Each perpetuating factor is a target:</b> isolation maps to behavioral activation; the breakup maps to interpersonal work.","<b>Protective factors set the level of care:</b> supportive parents and no suicidality support outpatient treatment here."] },
+    { stem:"A resident's formulation reads: 'The patient is depressed because of a chemical imbalance.'",
+      lead:"What is the main limitation of this formulation?",
+      opts:["It is too long","It mentions biology","It uses the word chemical","It is not written in the chart","It omits psychological and social factors and the 4 Ps, so it cannot explain the timing, course, or targets for treatment"],
+      ans:4,
+      why:"<b>Omitting psychological and social factors and the 4 Ps</b> leaves a formulation that cannot explain why the episode started now, why it persists, or what to treat beyond a drug. Biology belongs in the formulation, but alone it explains nothing about timing, course, or the patient's life.",
+      angles:["<b>Why now?</b> is the test of any formulation — if it cannot answer that, it is a label, not an explanation.","<b>Stigma angle:</b> 'chemical imbalance' alone can also make patients feel their illness is fixed and untreatable — the full model shows what can change."] }
+  ] },
+{
+  day:4, star:false, title:"Building the differential diagnosis",
+  obj:"Construct a differential diagnosis for a psychiatric presentation, including primary psychiatric disorders, substance-induced disorders, and general medical conditions that mimic psychiatric illness",
+  hook:"New psychosis at 60 is a medical problem until proven otherwise — the differential is where that discipline lives.",
+  framework:["<b>Primary psychiatric disorders:</b> the DSM-5-TR diagnoses that fit the syndrome — depression, bipolar disorder, schizophrenia, anxiety disorders.","<b>Substance-induced disorders:</b> intoxication, withdrawal, and substance-induced mood or psychotic disorders — alcohol, stimulants, cannabis, steroids, and prescribed drugs.","<b>General medical conditions:</b> thyroid disease, B12 deficiency, neurosyphilis, brain tumor, stroke, epilepsy, delirium, and endocrine disorders that mimic psychiatric illness.","<b>Organize by likelihood and danger:</b> lead with the most likely, but never bury the dangerous — a missed delirium or thyroid storm kills.","<b>Use the history to sort it:</b> age of onset, course, medical history, medications, substance use, and focal findings narrow the list faster than any panel.","<b>Revisit the differential:</b> it is a working list — new data (a lab, a collateral call, a failed treatment) should reorder it."],
+  disc:"Anchoring on the first diagnosis and never reconsidering · Medical mimics omitted from a first-episode presentation · Substance-induced disorders forgotten when the patient denies use · The differential written as a list with no ranking or reasoning",
+  first:"For any new psychiatric presentation, list the primary psychiatric diagnosis, the substance-induced possibilities, and the medical mimics — then rank by likelihood and danger and test the top entries.",
+  traps:["Diagnosing schizophrenia in a 60-year-old with new psychosis without excluding medical and substance causes.","Accepting 'no substance use' at face value in a patient with new mania on high-dose steroids.","Writing a differential that never changes, even after the first treatment fails."],
+  checks:[
+    { stem:"A 60-year-old man with no prior psychiatric history develops a manic episode. He takes high-dose prednisone for chronic obstructive pulmonary disease.",
+      lead:"Which of the following is the most important differential consideration?",
+      opts:["Substance/medication-induced mood disorder and medical causes such as hyperthyroidism must be considered before primary bipolar disorder","Bipolar I disorder is established by one manic episode regardless of context","The prednisone is irrelevant to the presentation","No medical workup is needed for a manic episode","Schizophrenia is the most likely diagnosis"],
+      ans:0,
+      why:"A first manic episode at 60 on high-dose steroids demands that <b>substance/medication-induced mood disorder and medical causes be considered first</b> — steroids are a classic cause, and new-onset primary bipolar disorder at this age is uncommon. One manic episode does not establish bipolar I when a substance or medical cause explains it.",
+      angles:["<b>Other steroid effects:</b> corticosteroids also cause depression, psychosis, and delirium — the same differential applies to any new psychiatric symptom on steroids.","<b>Workup:</b> TSH, basic labs, and a medication review precede any primary psychiatric diagnosis here."] },
+    { stem:"A 55-year-old woman develops new psychosis with weight loss, heat intolerance, tremor, and palpitations. She has no prior psychiatric history.",
+      lead:"Which of the following is the most likely category in the differential?",
+      opts:["Primary schizophrenia, which typically presents at this age","Substance withdrawal","A general medical condition — hyperthyroidism — mimicking psychiatric illness","Factitious disorder","Normal aging"],
+      ans:2,
+      why:"New psychosis at 55 with <b>weight loss, heat intolerance, tremor, and palpitations is hyperthyroidism</b> — a general medical condition mimicking psychiatric illness — until proven otherwise. Schizophrenia rarely presents for the first time at 55, withdrawal does not explain the full picture, and these symptoms are not normal aging.",
+      angles:["<b>Medical mimics to know cold:</b> thyroid disease, B12 deficiency, neurosyphilis, and delirium are the classic mimics of psychosis and mood disorders.","<b>One test settles it:</b> TSH and free T4 — cheap, fast, and decisive in this presentation."] }
+  ] },
+{
+  day:5, star:true, title:"Suicide risk assessment and stratification",
+  obj:"★ Assess suicide risk, including ideation, plan, intent, access to means, prior attempts, protective factors, and warning signs, and stratify risk to guide the level of care",
+  hook:"Ask directly — asking about suicide does not plant the idea, and the answer decides the level of care.",
+  framework:["<b>Ideation:</b> passive ('I wish I wouldn't wake up') versus active ('I want to kill myself') — and frequency, duration, and controllability.","<b>Plan:</b> how specific, how lethal, how available — a detailed, lethal, accessible plan is high risk.","<b>Intent:</b> does the patient intend to act, and when? Preparatory behavior (buying pills, writing a note) signals intent.","<b>Access to means:</b> firearms, stockpiled medications, ligatures — means restriction is the most effective intervention available.","<b>Prior attempts:</b> the single strongest predictor of future attempts — more attempts, more lethal methods, and recent attempts raise risk most.","<b>Protective factors:</b> reasons for living, family, children, faith, treatment engagement, fear of death.","<b>Warning signs (IS PATH WARM):</b> Ideation, Substance use, Purposelessness, Anxiety, Trapped, Hopelessness, Withdrawal, Anger, Recklessness, Mood change."],
+  table:{caption:"Risk stratification — features and level of care", head:["Risk","Features","Level of care"], rows:[
+    ["Low","Passive ideation only; no plan or intent; no access; strong protective factors","Outpatient, safety plan, close follow-up"],
+    ["Moderate","Active ideation without imminent intent; some risk factors, some protective factors","Intensive outpatient or partial hospitalization; frequent contact"],
+    ["High","Active ideation with plan, intent, or access; prior attempt; few protective factors","Emergency evaluation; inpatient admission; means restriction"]]},
+  disc:"A 'no-harm contract' mistaken for a safety plan · Asking about suicide avoided for fear of planting the idea · Prior attempts never asked about — the strongest predictor · Protective factors never documented, so the risk picture is one-sided",
+  first:"Ask about ideation, plan, intent, access to means, and prior attempts at every encounter — then stratify and match the level of care, with means restriction and a written safety plan.",
+  traps:["Accepting 'I would never do that' without asking about plan, intent, and access.","Discharging a high-risk patient because they signed a no-harm contract — contracts do not prevent suicide.","Documenting risk once and never reassessing it as the clinical picture changes."],
+  checks:[
+    { stem:"A 29-year-old man says he thinks about dying every day. He has a plan to overdose on pills he stockpiled last week, says he intends to do it this weekend, attempted suicide two years ago, and lives alone.",
+      lead:"Which of the following best describes his risk and the appropriate level of care?",
+      opts:["Low risk — outpatient follow-up in three months","High risk — active ideation with plan, intent, access to means, and a prior attempt warrant emergency evaluation and inpatient-level care","Moderate risk — weekly therapy only","No risk — he denied intent explicitly at triage","Low risk because he is young"],
+      ans:1,
+      why:"<b>High risk: active ideation with a specific lethal plan, intent, access to means, a prior attempt, and no protective factors</b> — this combination warrants emergency evaluation and inpatient-level care. Weekly therapy or routine follow-up is inadequate, and youth does not lower risk; a prior attempt is the strongest single predictor.",
+      angles:["<b>Means restriction now:</b> removing the stockpiled pills and any firearms is the highest-yield immediate intervention.","<b>Warning signs to document:</b> IS PATH WARM — hopelessness, withdrawal, and preparatory behavior are all present here."] },
+    { stem:"A 44-year-old woman reports passive ideation — 'I wish I wouldn't wake up' — with no plan, no intent, and no access to means. She has strong family support, is engaged in treatment, and has never attempted suicide.",
+      lead:"Which of the following is the most appropriate management?",
+      opts:["Involuntary hospitalization","No follow-up is needed","Start electroconvulsive therapy immediately","Safety planning, means restriction counseling, close outpatient follow-up, and documentation of protective factors","Tell her to sign a no-harm contract and discharge her without a plan"],
+      ans:3,
+      why:"<b>Safety planning, means restriction counseling, close outpatient follow-up, and documented protective factors</b> match a low-risk presentation — passive ideation without plan, intent, or access, buffered by support and engagement. Hospitalization and ECT are disproportionate, a no-harm contract is not a plan, and no follow-up ignores real ideation.",
+      angles:["<b>Safety plan vs contract:</b> a safety plan lists warning signs, coping steps, supports, and crisis contacts — a contract only asks for a promise.","<b>Reassess every visit:</b> passive ideation can become active; risk is a moving target, not a one-time label."] }
+  ] },
+{
+  day:5, star:false, title:"Risk of violence and homicide",
+  obj:"Assess risk of violence and homicide, including ideation, plan, intent, access to weapons, history of violence, and command hallucinations, and state the interventions for each level of risk",
+  hook:"'Denies HI' is not a risk assessment — ask about the plan, the weapon, and the history.",
+  framework:["<b>Ideation, plan, intent:</b> ask directly, as with suicide — who is the target, how specific is the plan, and does the patient intend to act?","<b>Access to weapons:</b> firearms most of all — access is the most modifiable risk factor and the first intervention.","<b>History of violence:</b> the strongest predictor of future violence — prior assaults, arrests, and use of weapons.","<b>Command hallucinations:</b> voices ordering harm — assess whether the patient can resist them and whether the commands are escalating.","<b>Other drivers:</b> substance intoxication, mania, psychosis, impulsivity, and acute stress — all raise short-term risk.","<b>Interventions by level:</b> low risk — document, follow up, counsel on means; moderate — involve the team, consider intensive follow-up, restrict means; high — hospitalize, restrict means, and address the duty to warn an identifiable victim (Tarasoff)."],
+  disc:"Relying on 'denies HI' without asking about plan, access, or history · Never asking about firearms · Command hallucinations documented without assessing ability to resist them · The duty to warn forgotten when there is an identifiable victim",
+  first:"Ask about homicidal ideation, plan, intent, access to weapons, history of violence, and command hallucinations — then match the intervention to the level of risk and warn an identifiable victim when required.",
+  traps:["Assuming a calm patient is a low-risk patient — risk is assessed by history and access, not by demeanor.","Documenting risk without any intervention — an assessment with no plan is incomplete.","Forgetting that intoxication can turn a moderate risk into an imminent one within hours."],
+  checks:[
+    { stem:"A 26-year-old man with schizophrenia reports command hallucinations telling him to harm his neighbor. He owns a handgun, has a prior assault conviction, and says the voices are getting harder to resist.",
+      lead:"Which of the following is the most appropriate immediate action?",
+      opts:["Reassure him and discharge him home","Ask only about suicidal ideation","Document 'denies HI' and move on","Prescribe a sedative and follow up in one month","Assess access to the firearm, involve the team, consider hospitalization and means restriction, and address duty-to-warn obligations"],
+      ans:4,
+      why:"<b>Assessing firearm access, involving the team, considering hospitalization, restricting means, and addressing the duty to warn</b> matches a high-risk presentation: command hallucinations, a weapon, a history of violence, and failing resistance. Reassurance, a sedative with distant follow-up, or documenting 'denies HI' all ignore the identified risk.",
+      angles:["<b>Means restriction is the intervention:</b> removing firearm access lowers risk faster than any medication change.","<b>Tarasoff duty:</b> an identifiable victim plus a credible threat triggers a duty to warn the victim and notify law enforcement."] },
+    { stem:"A 41-year-old man states he plans to kill his ex-wife tomorrow and has a handgun at home. His ex-wife is identifiable and unaware of the threat.",
+      lead:"What does the duty to warn and protect (Tarasoff) require?",
+      opts:["Keep the threat confidential because confidentiality is absolute","Warn the identifiable victim and notify law enforcement, after involving the treatment team","Tell the patient's family only and take no further action","Wait until after any act occurs to document the threat","Discharge the patient to reduce liability"],
+      ans:1,
+      why:"The <b>duty to warn requires warning the identifiable victim and notifying law enforcement</b>, after involving the treatment team — confidentiality ends where a foreseeable, identifiable victim is threatened. Telling only the family, waiting, or discharging the patient all leave the victim unprotected and the duty unmet.",
+      angles:["<b>Tarasoff varies by state:</b> some states require warning, others permit it — know your jurisdiction's rule.","<b>Document everything:</b> the threat, the warning given, to whom, and the team's involvement — the record is the evidence the duty was met."] }
+  ] },
+{
+  day:5, star:false, title:"Decision-making capacity",
+  obj:"Assess decision-making capacity, including understanding, appreciation, reasoning, and expression of a choice, and distinguish capacity from competence",
+  hook:"Capacity is a clinical judgment about one decision, made by a physician — competence is a legal judgment, made by a court.",
+  framework:["<b>Understanding:</b> can the patient grasp the facts — the diagnosis, the proposed treatment, the risks, benefits, and alternatives?","<b>Appreciation:</b> can the patient apply those facts to their own situation — 'This applies to me, and these are the consequences for me'?","<b>Reasoning:</b> can the patient weigh the options, compare risks and benefits, and reach a decision through a rational process?","<b>Expression of a choice:</b> can the patient communicate a stable decision, verbally or otherwise?","<b>Capacity is decision-specific and fluctuating:</b> a patient may lack capacity for a complex surgery decision yet retain it for a simple medication choice, and capacity can return as delirium clears.","<b>Capacity vs competence:</b> capacity is assessed clinically by the physician for a specific decision; competence is a legal determination made by a court, usually about global functioning.","<b>When capacity is lacking:</b> seek a surrogate decision-maker, use the least restrictive option, and reassess as the patient improves."],
+  table:{caption:"The four elements of capacity — how to test each", head:["Element","Test it by asking"], rows:[
+    ["Understanding","'Can you tell me in your own words what the treatment is and its risks?'"],
+    ["Appreciation","'How do you think this illness and this treatment affect you personally?'"],
+    ["Reasoning","'How did you weigh the risks and benefits to reach your decision?'"],
+    ["Expression of a choice","'What have you decided?' — and is the choice stable over time?"]]},
+  disc:"A 'bad' decision alone does not mean incapacity — the reasoning matters, not the conclusion · Capacity treated as global rather than decision-specific · Competence declared by a physician instead of a court · Capacity never reassessed after delirium clears",
+  first:"For any refusal of important treatment, assess the four elements explicitly — understanding, appreciation, reasoning, and expression of a choice — and document each one.",
+  traps:["Declaring incapacity because the patient disagrees with the team — disagreement is not incapacity.","Assessing capacity once and never revisiting it as the patient's condition changes.","Using 'competent' and 'has capacity' interchangeably in the note."],
+  checks:[
+    { stem:"A 78-year-old woman with delirium refuses antibiotics for pneumonia, saying, 'I don't need them, I'm fine.' She cannot explain what pneumonia is, what the antibiotics do, or what could happen if she refuses.",
+      lead:"Which of the following is the best assessment?",
+      opts:["She has capacity because she expressed a choice","She is competent because a physician said so","She lacks decision-making capacity — she cannot understand or appreciate the decision and its consequences","Capacity is permanent once it is lost","Her family must decide without any assessment being done"],
+      ans:2,
+      why:"She <b>lacks decision-making capacity — she cannot understand or appreciate the decision and its consequences</b>, the first two of the four elements, in the setting of delirium. Expressing a choice alone is not capacity; competence is a court's determination; and capacity is decision-specific and fluctuating, so it must be reassessed as the delirium clears.",
+      angles:["<b>Next step:</b> involve a surrogate decision-maker and treat under the least restrictive option while reassessing capacity daily.","<b>Delirium and capacity:</b> impaired attention undermines understanding — treating the delirium often restores capacity."] },
+    { stem:"A 40-year-old man with schizophrenia, currently stable, refuses a new antipsychotic after discussing its benefits, risks, and alternatives. He gives coherent reasons related to past adverse effects and says he prefers to continue his current medication.",
+      lead:"Which of the following is the best conclusion?",
+      opts:["He retains capacity for this decision — he understands, appreciates, reasons, and expresses a choice — even though the team disagrees","He lacks capacity because he refuses recommended treatment","He is incompetent, which the physician can declare","Capacity requires agreeing with the physician","A diagnosis of schizophrenia removes capacity for all decisions"],
+      ans:0,
+      why:"He <b>retains capacity — he understands, appreciates, reasons, and expresses a stable choice</b> — and the fact that the team disagrees does not change that. Refusal of recommended treatment is not incapacity, competence is a legal determination, and a psychiatric diagnosis never removes capacity globally.",
+      angles:["<b>Reasoning, not outcome:</b> capacity judges the process of deciding, not whether the team likes the answer.","<b>Document the four elements:</b> a note that records understanding, appreciation, reasoning, and choice is the evidence capacity was assessed."] }
+  ] },
+{
+  day:6, star:false, title:"Presenting a psychiatric patient",
+  obj:"Present a psychiatric patient concisely, including the history, mental status examination, formulation, differential diagnosis, and plan, in oral and written form",
+  hook:"A good presentation is a story with a point: history, MSE, formulation, differential, plan — in five minutes, not fifteen.",
+  framework:["<b>Structure:</b> identifying information and chief complaint, HPI, past psychiatric and medical history, medications, substance use, family and social history, MSE, formulation, differential, and plan.","<b>Lead with the synthesis:</b> a one-sentence summary up front ('A 34-year-old man with a first episode of psychosis, likely schizophrenia, admitted for safety') orients the listener before the details.","<b>MSE in the presentation:</b> the key observations, not the whole note — appearance, speech, mood and affect, thought process and content, perception, cognition, insight, judgment.","<b>Formulation, briefly:</b> predisposing, precipitating, perpetuating, and protective factors in two or three sentences — the 'why this patient, why now.'","<b>Differential with reasoning:</b> the leading diagnosis and the alternatives, with the finding that favors or argues against each.","<b>Oral vs written:</b> oral presentations are concise and spoken from the synthesis; written presentations carry the full detail and the exact quotes."],
+  disc:"Reading the note verbatim instead of presenting · Omitting the MSE and the risk assessment · No formulation — just a list of symptoms · No level of care in the plan",
+  first:"Open with a one-sentence synthesis, then history, MSE highlights, a brief formulation, the differential with reasoning, and a plan that includes risk and level of care.",
+  traps:["Presenting every detail from the chart — the listener needs the findings that change the decision, not all of them.","Ending without a plan or a question for the team — a presentation is a request for input.","Skipping risk and level of care, the two items the team most needs to hear."],
+  checks:[
+    { stem:"A resident presents a patient by reading ten minutes of history verbatim from the chart, then stops. The mental status examination, formulation, and risk assessment are never mentioned.",
+      lead:"Which of the following is the most important feedback for this presentation?",
+      opts:["Presentations should include every detail from the chart","The mental status examination is optional in a presentation","Risk assessment belongs only in the discharge summary","Present concisely — history, mental status examination, formulation, differential, and plan, including risk and level of care","Oral presentations need no structure"],
+      ans:3,
+      why:"A presentation must be <b>concise and complete — history, MSE, formulation, differential, and plan, including risk and level of care</b>. Reading the chart verbatim buries the synthesis, the MSE is the psychiatric examination and cannot be optional, and risk and level of care are the decisions the team is being asked to make.",
+      angles:["<b>The one-sentence synthesis:</b> leading with it lets the listener judge every detail that follows against the working diagnosis.","<b>Written vs oral:</b> the full detail lives in the written note; the oral presentation is the synthesis and the decisions."] },
+    { stem:"A student asks which elements belong in every psychiatric patient presentation, whether oral or written.",
+      lead:"Which of the following elements must always be included?",
+      opts:["The patient's exact home address","The full genogram of the extended family","Every laboratory value from the chart","The patient's favorite food","Risk assessment and the proposed level of care"],
+      ans:4,
+      why:"<b>Risk assessment and the proposed level of care</b> belong in every presentation — they are the safety decision the team must agree on. An address, a full genogram, every lab value, and personal trivia do not change the clinical decision and do not belong in the synthesis.",
+      angles:["<b>Level of care is a decision:</b> outpatient, intensive outpatient, partial hospitalization, or inpatient — state it and defend it.","<b>What gets cut:</b> details that do not change the diagnosis, the risk, or the plan are left in the written note."] }
+  ] },
+{
+  day:6, star:false, title:"Admission, progress and discharge notes",
+  obj:"Write a psychiatric admission note, progress note, and discharge plan, including risk assessment, level of care, and safety planning",
+  hook:"The note is the treatment record — risk reassessed daily, the plan updated, and the discharge safe before the patient leaves.",
+  framework:["<b>Admission note:</b> full history, MSE, formulation, differential, risk assessment, level of care, initial plan, and the reason for admission — the baseline everything later is compared against.","<b>Progress note:</b> interval change since yesterday — symptoms, sleep, appetite, medication response and adverse effects, MSE highlights, and a fresh risk assessment — written fresh each day.","<b>Discharge plan:</b> the hospital course, current symptoms and risk, medication list with reconciliation, follow-up appointments with dates, the safety plan, crisis resources, and what should trigger a return.","<b>Risk in every note:</b> suicide and violence risk are reassessed at admission, daily, and at discharge — never carried forward unexamined.","<b>Safety planning:</b> warning signs, internal coping steps, supports to contact, professionals to call, and means restriction — written with the patient, not for them.","<b>Level of care:</b> stated explicitly at every transition — outpatient, intensive outpatient, partial hospitalization, or inpatient."],
+  disc:"Copy-forward progress notes that misrepresent the course · Risk documented once at admission and never again · Discharge without a safety plan or a follow-up date · Medication list never reconciled at discharge",
+  first:"Write each note fresh: what changed, what the risk is today, and what the plan is — and never discharge without a safety plan, reconciled medications, and a dated follow-up.",
+  traps:["Copying yesterday's progress note and changing the date — the course it describes is no longer true.","Discharging a patient who 'feels better' without reassessing risk or arranging follow-up.","Writing a discharge plan the patient has never seen — the safety plan must be built with them."],
+  checks:[
+    { stem:"A 33-year-old woman admitted after a suicide attempt is now stable and being discharged tomorrow.",
+      lead:"Which of the following must the discharge plan include?",
+      opts:["Risk reassessment, safety plan, follow-up appointment, medication reconciliation, and crisis resources","A copy of the admission note only","No follow-up is needed if she feels better","Discharge without documenting risk","A prescription refill with no follow-up appointment"],
+      ans:0,
+      why:"A discharge plan must include a <b>risk reassessment, a safety plan, a dated follow-up appointment, reconciled medications, and crisis resources</b> — the elements that keep the patient safe after leaving the unit. An admission-note copy, a refill alone, or discharge without documented risk all omit the safety structure.",
+      angles:["<b>Safety plan contents:</b> warning signs, coping steps, people to call, professionals to call, and means restriction — built with the patient.","<b>Follow-up timing:</b> the first appointment should be within days, not weeks — the post-discharge period is the highest-risk window."] },
+    { stem:"A progress note on hospital day 3 reads 'patient doing well,' copied verbatim from the day 1 note. The patient actually became more agitated yesterday and required an as-needed medication.",
+      lead:"What is the main problem with this note?",
+      opts:["Progress notes should be copied forward to save time","Copy-forward without interval change or risk reassessment misrepresents the course and can miss evolving risk","Progress notes need no mental status examination","Daily notes are unnecessary on a psychiatry unit","Only the admission note matters for the record"],
+      ans:1,
+      why:"<b>Copy-forward without interval change or risk reassessment misrepresents the course and can miss evolving risk</b> — the agitation and the as-needed medication are exactly the changes the team needs to see. A note that says 'doing well' when the patient deteriorated is worse than no note; daily notes with fresh risk assessment are the standard.",
+      angles:["<b>Copy-forward is a safety hazard:</b> stale risk assessments have contributed to missed deterioration and to liability.","<b>What a progress note must contain:</b> interval change, medication response, MSE highlights, and today's risk — every day."] }
+  ] },
+{
+  day:6, star:false, title:"Counseling on a new psychiatric diagnosis",
+  obj:"Counsel a patient and family on a new psychiatric diagnosis, addressing stigma, prognosis, and treatment options, and confirm understanding using teach-back",
+  hook:"'Do you understand?' gets a nod. Teach-back — 'tell me in your own words' — gets the truth.",
+  framework:["<b>Explain in plain language:</b> what the diagnosis means, in the patient's own words where possible, without jargon — 'schizophrenia' explained as a condition affecting how the brain processes reality.","<b>Address stigma directly:</b> name it, normalize the illness as a medical condition, and separate the person from the diagnosis.","<b>Prognosis, honestly:</b> what is known and what is not — many patients recover substantially, treatment works, and the course depends on treatment, supports, and time.","<b>Treatment options:</b> medications and psychotherapy together, what each does, benefits, risks, and alternatives — with the patient's preferences shaping the choice.","<b>Involve family with consent:</b> family education improves outcomes; involve them when the patient agrees, and address their questions and fears too.","<b>Teach-back:</b> 'To be sure I explained it well, can you tell me in your own words what this diagnosis means and how the medication helps?' — then re-explain what is missing."],
+  disc:"Jargon that the patient cannot repeat back · 'Do you understand?' accepted as confirmation · Stigma never addressed, so the patient never fills the prescription · Family excluded when the patient wanted them involved",
+  first:"Explain the diagnosis plainly, address stigma and prognosis honestly, lay out treatment options, then confirm understanding with teach-back — and re-explain until the patient can teach it back.",
+  traps:["Asking 'Any questions?' and moving on — patients rarely volunteer confusion unprompted.","Giving a prognosis of doom or of certainty — both are wrong; give the range and what influences it.","Counseling the family without the patient's consent, or counseling the patient while ignoring the family's fears."],
+  checks:[
+    { stem:"A 24-year-old man is newly diagnosed with schizophrenia. He is frightened and asks, 'Am I crazy? Will I ever work again?'",
+      lead:"Which of the following is the most appropriate counseling approach?",
+      opts:["Tell him to look it up online","Use technical terms to be precise","Explain in plain language, address stigma and prognosis honestly, discuss treatment options, and use teach-back to confirm understanding","Avoid discussing prognosis","Tell him he will never work again"],
+      ans:2,
+      why:"<b>Plain-language explanation, honest discussion of stigma and prognosis, treatment options, and teach-back</b> is the complete counseling approach — it answers his fear, separates him from the label, and confirms he understood. Technical terms, avoidance, and a prognosis of doom all fail him; the internet is not counseling.",
+      angles:["<b>Prognosis, honestly:</b> many people with schizophrenia work and live independently — recovery is possible and treatment improves the odds.","<b>Stigma by name:</b> naming it ('many people worry this means they are crazy') lets him say the fear out loud."] },
+    { stem:"After counseling, a patient says 'I understand,' but when asked to explain back what schizophrenia is and why he takes his medication, he cannot do so.",
+      lead:"Which of the following is the most appropriate response?",
+      opts:["Accept 'I understand' as sufficient confirmation","Document understanding and move on","Ask his family to explain it to him later without him","Re-explain in simpler terms and re-check with teach-back until he can explain it in his own words","Stop the medication since he does not understand it"],
+      ans:3,
+      why:"<b>Re-explain in simpler terms and re-check with teach-back until he can explain it in his own words</b> — 'I understand' is not understanding, and teach-back exists precisely to catch this gap. Accepting the nod, documenting false understanding, or delegating the explanation to family all leave him uninformed; stopping treatment is not the remedy.",
+      angles:["<b>Teach-back phrasing:</b> 'To be sure I explained it well...' puts the burden on the clinician, not the patient.","<b>Health literacy:</b> inability to teach back is a signal to simplify, not a judgment of the patient."] }
+  ] }
+];
+
+/* ---------- state ---------- */
+function loadCompleted(){
+  try { var raw = localStorage.getItem(LS_KEY); if (raw){ var o = JSON.parse(raw); if (o && o.completed) return o.completed; } } catch(e){}
+  return {};
+}
+var state = { day:1, query:"", starOnly:false, doneOnly:false, answered:{}, correct:0, attempted:0, completed:loadCompleted() };
+function saveCompleted(){ try { localStorage.setItem(LS_KEY, JSON.stringify({completed: state.completed})); } catch(e){} }
+function cardId(t){ return hashId(t.obj); }
+function isDone(t){ return !!state.completed[cardId(t)]; }
+function doneCount(){ var n=0; TOPICS.forEach(function(t){ if (isDone(t)) n++; }); return n; }
+
+function esc(s){ return s; }
+function tableHTML(tb){
+  var h = '<table class="tbl"><caption>'+tb.caption+'</caption><thead><tr>';
+  tb.head.forEach(function(x){ h += '<th>'+x+'</th>'; });
+  h += '</tr></thead><tbody>';
+  tb.rows.forEach(function(r){ h += '<tr>'; r.forEach(function(c){ h += '<td>'+c+'</td>'; }); h += '</tr>'; });
+  return h + '</tbody></table>';
+}
+function checkText(t){ return t.checks.map(function(c){ return c.stem+' '+c.lead+' '+c.opts.join(' '); }).join(' '); }
+function checkHTML(t, idx, k){
+  var c = t.checks[k];
+  var opts = c.opts.map(function(o, oi){
+    return '<button class="opt" data-card="'+idx+'" data-check="'+k+'" data-opt="'+oi+'">'+LETTERS[oi]+'. '+o+'</button>';
+  }).join('');
+  return '<div class="check" data-card="'+idx+'" data-check="'+k+'"><span class="qnum">Self-check '+(k+1)+' of '+t.checks.length+'</span><p class="stem">'+c.stem+'</p><p class="lead">'+c.lead+'</p>'+opts+'<div class="why" role="status"></div></div>';
+}
+function cardHTML(t, idx){
+  var globalNum = idx + 1;
+  var id = cardId(t);
+  var done = isDone(t);
+  var tags = '';
+  if (t.star) tags += '<span class="tag star">★ High-yield</span>';
+  if (done) tags += '<span class="tag done">✓ Done</span>';
+  var checks = t.checks.map(function(c,k){ return checkHTML(t, idx, k); }).join('');
+  var objText = t.obj.replace(/^★\s*/, '');
+  var body = '<div class="block"><h4>Framework</h4><ul><li>'+t.framework.join('</li><li>')+'</li></ul></div>';
+  if (t.table) body += tableHTML(t.table);
+  body += '<div class="block"><h4>Discriminators &amp; thresholds</h4><ul><li>'+t.disc.split('·').map(function(s){return s.trim();}).join('</li><li>')+'</li></ul></div>';
+  body += '<div class="first"><b>First move:</b> '+t.first+'</div>';
+  body += '<div class="block traps"><h4>Classic traps</h4><ul><li>'+t.traps.join('</li><li>')+'</li></ul></div>';
+  body += checks;
+  body += '<div class="donewrap"><button class="donebtn" data-card="'+idx+'" aria-pressed="'+done+'">'+(done ? '✓ Completed — tap to undo' : '✓ Mark complete')+'</button></div>';
+  return '<article class="card'+(done?' done':'')+'" data-idx="'+idx+'" data-id="'+id+'" data-star="'+(t.star?1:0)+'" data-done="'+(done?1:0)+'" data-text="'+(t.title+' '+t.hook+' '+objText+' '+t.framework.join(' ')+' '+checkText(t)).toLowerCase().replace(/"/g,'&quot;')+'">'
+    + '<button class="card-head" aria-expanded="false"><span class="num">'+globalNum+'</span><span class="tt"><h3>'+t.title+'</h3><p class="hook">'+t.hook+'</p><p class="obj">Objective: '+objText+'</p><span class="tags">'+tags+'</span></span><span class="chev">▾</span></button>'
+    + '<div class="card-body">'+body+'</div></article>';
+}
+
+var deck = document.getElementById('deck');
+var daysEl = document.getElementById('days');
+
+function dayCounts(d){
+  var total = 0, done = 0;
+  TOPICS.forEach(function(t){ if (t.day===d){ total++; if (isDone(t)) done++; } });
+  return {done:done, total:total};
+}
+function renderDays(){
+  daysEl.innerHTML = DAYS.map(function(d){
+    var c = dayCounts(d.n);
+    return '<button class="dbtn" data-day="'+d.n+'" aria-pressed="'+(state.day===d.n)+'">Day '+d.n+'<small>'+d.date+'</small><span class="dprog">'+c.done+'/'+c.total+' done</span></button>';
+  }).join('');
+}
+function render(){
+  var d = DAYS[state.day-1];
+  var items = TOPICS.map(function(t,i){ return {t:t,i:i}; }).filter(function(x){ return x.t.day===state.day; });
+  var html = '<div class="dayhead"><h2>'+d.title+'</h2><p>'+d.desc+'</p></div>';
+  items.forEach(function(x){ html += cardHTML(x.t, x.i); });
+  deck.innerHTML = html;
+  renderDays();
+  applyFilters();
+  updateProgress();
+}
+function updateProgress(){
+  var total = TOPICS.length;
+  var done = doneCount();
+  document.getElementById('progress').innerHTML = '<b>'+done+'/'+total+' cards done</b> · Self-checks this session: <b>'+state.correct+' correct</b> of <b>'+state.attempted+'</b> attempted · 44 total across Week 1 (checks reset on reload; completion persists)';
+  document.getElementById('pfill').style.width = (total ? (done/total*100) : 0) + '%';
+}
+function applyFilters(){
+  var q = state.query, anyVisible = false;
+  document.querySelectorAll('.card').forEach(function(card){
+    var matchQ = !q || card.getAttribute('data-text').indexOf(q) !== -1;
+    var matchS = !state.starOnly || card.getAttribute('data-star')==='1';
+    var matchD = !state.doneOnly || card.getAttribute('data-done')==='1';
+    var show = matchQ && matchS && matchD;
+    card.style.display = show ? '' : 'none';
+    if (show) anyVisible = true;
+  });
+  document.getElementById('empty').style.display = anyVisible ? 'none' : 'block';
+}
+
+daysEl.addEventListener('click', function(e){
+  var b = e.target.closest('.dbtn'); if (!b) return;
+  state.day = parseInt(b.getAttribute('data-day'), 10);
+  render();
+  window.scrollTo({top:0, behavior:'smooth'});
+});
+document.getElementById('search').addEventListener('input', function(e){
+  state.query = e.target.value.trim().toLowerCase();
+  if (state.query){
+    var found = -1;
+    for (var i=0;i<TOPICS.length;i++){
+      var t = TOPICS[i];
+      var hay = (t.title+' '+t.hook+' '+t.obj+' '+t.framework.join(' ')+' '+checkText(t)).toLowerCase();
+      if (hay.indexOf(state.query)!==-1){ found = t.day; break; }
+    }
+    if (found!==-1 && found!==state.day){ state.day = found; render(); return; }
+  }
+  applyFilters();
+});
+document.getElementById('starBtn').addEventListener('click', function(){
+  state.starOnly = !state.starOnly;
+  this.setAttribute('aria-pressed', state.starOnly);
+  applyFilters();
+});
+document.getElementById('doneBtn').addEventListener('click', function(){
+  state.doneOnly = !state.doneOnly;
+  this.setAttribute('aria-pressed', state.doneOnly);
+  applyFilters();
+});
+document.getElementById('expandBtn').addEventListener('click', function(){
+  document.querySelectorAll('.card').forEach(function(c){ if (c.style.display!=='none'){ c.classList.add('open'); c.querySelector('.card-head').setAttribute('aria-expanded','true'); } });
+});
+document.getElementById('collapseBtn').addEventListener('click', function(){
+  document.querySelectorAll('.card').forEach(function(c){ c.classList.remove('open'); c.querySelector('.card-head').setAttribute('aria-expanded','false'); });
+});
+var resetArmed = false, resetTimer = null;
+document.getElementById('resetBtn').addEventListener('click', function(){
+  var btn = this;
+  if (!resetArmed){
+    resetArmed = true;
+    btn.textContent = 'Tap again to reset';
+    btn.setAttribute('aria-label', 'Tap again to reset all completion marks in this digest. Your Study Dashboard is not affected.');
+    clearTimeout(resetTimer);
+    resetTimer = setTimeout(function(){
+      resetArmed = false;
+      btn.textContent = 'Reset progress';
+      btn.removeAttribute('aria-label');
+    }, 4000);
+    return;
+  }
+  clearTimeout(resetTimer);
+  resetArmed = false;
+  btn.textContent = 'Reset progress';
+  btn.removeAttribute('aria-label');
+  state.completed = {};
+  saveCompleted();
+  render();
+});
+deck.addEventListener('click', function(e){
+  var doneBtn = e.target.closest('.donebtn');
+  if (doneBtn){
+    var ci = parseInt(doneBtn.getAttribute('data-card'),10);
+    var t = TOPICS[ci], id = cardId(t);
+    if (state.completed[id]) delete state.completed[id]; else state.completed[id] = true;
+    saveCompleted();
+    render();
+    return;
+  }
+  var head = e.target.closest('.card-head');
+  if (head){
+    var card = head.closest('.card');
+    card.classList.toggle('open');
+    head.setAttribute('aria-expanded', card.classList.contains('open'));
+    return;
+  }
+  var opt = e.target.closest('.opt');
+  if (!opt || opt.disabled) return;
+  var ci2 = parseInt(opt.getAttribute('data-card'),10), ki = parseInt(opt.getAttribute('data-check'),10), oi = parseInt(opt.getAttribute('data-opt'),10);
+  var c = TOPICS[ci2].checks[ki];
+  var checkEl = opt.closest('.check');
+  var key = ci2+':'+ki;
+  if (state.answered[key]===undefined){
+    state.attempted++;
+    if (oi===c.ans) state.correct++;
+    state.answered[key]=oi;
+  }
+  checkEl.querySelectorAll('.opt').forEach(function(o){
+    o.disabled = true;
+    var ooi = parseInt(o.getAttribute('data-opt'),10);
+    if (ooi===c.ans) o.classList.add('right');
+    else if (ooi===oi) o.classList.add('wrong');
+  });
+  var right = oi===c.ans;
+  var why = checkEl.querySelector('.why');
+  why.innerHTML = '<span class="verdict '+(right?'ok':'no')+'">'+(right?'✓ Correct':'✗ Not quite')+' — answer '+LETTERS[c.ans]+'.</span> ' + c.why + (c.angles ? '<div class="angles"><h5>Other angles</h5><ul><li>'+c.angles.join('</li><li>')+'</li></ul></div>' : '');
+  why.classList.add('show');
+  updateProgress();
+});
+
+/* ---------- collapsing header ---------- */
+var manualOpen = false;
+var chevBtn = document.getElementById('hdrChevron');
+function onScroll(){
+  var y = window.scrollY || window.pageYOffset || 0;
+  if (y <= 10){ document.body.classList.remove('collapsed'); manualOpen = false; }
+  else if (y > 120 && !manualOpen){ document.body.classList.add('collapsed'); }
+}
+window.addEventListener('scroll', onScroll, {passive:true});
+chevBtn.addEventListener('click', function(){
+  var collapsed = document.body.classList.contains('collapsed');
+  if (collapsed){ document.body.classList.remove('collapsed'); manualOpen = true; }
+  else { document.body.classList.add('collapsed'); manualOpen = false; }
+});
+render();
+onScroll();
+</script>
+</body>
+</html>

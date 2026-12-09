@@ -1,0 +1,8 @@
+{
+  "entry": "client/dist/index.html",
+  "managedCronJobs": [],
+  "name": "Clerkship Objectives Tracker",
+  "platformVersion": 32,
+  "runtime": "typescript",
+  "slug": "study-dashboard"
+}
