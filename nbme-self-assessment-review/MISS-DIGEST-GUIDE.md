@@ -6,6 +6,23 @@ card per missed topic, with original check questions. Work through the
 steps below in order. The Miss Digest itself is **not** included in
 this kit — you build your own from your own forms.
 
+## 0. Get your form reports (any question bank)
+
+Before the first review, ask the student which question bank(s)
+they use — MyNBME self-assessments, UWorld, AMBOSS, or another —
+and which logins Muse should expect to find for each. Check
+whether a login is saved for that service; if none is saved, ask
+the student to connect it through Muse's secure sign-in flow
+(never ask for a password in chat). Then sign in through the
+browser to that service — the student handles any MFA or
+authenticator step themselves — open the completed assessment,
+and pull up its two reports: the score report (total and by
+system) and the question-level feedback (which questions were
+missed and what the right answers were). Those two reports are
+what the steps below work from. If a bank doesn't offer a
+question-level report, say so and work from whatever performance
+breakdown it does provide.
+
 ## 1. Review the form
 
 Open the form's score report and question-level feedback. Note the
