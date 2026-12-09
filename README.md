@@ -18,7 +18,6 @@ clean slate and their progress stays their own.
 - `dashboards/` — ready-made digest dashboards, one HTML file per
   rotation. Each card teaches one topic and carries 2 self-check
   questions.
-  - `im-digest-dashboard.html` — 204 cards.
   - `peds-digest-dashboard.html` — 156 cards.
   - `psych-digest-dashboard.html` — 22 cards, Week 1 only (see the
     note below).
@@ -63,9 +62,9 @@ student says a batch or deck is done. The three files in
 separate so they can be updated independently (see "Keeping the
 objectives up to date" below).
 
-### 2. Create the three digest dashboards from `dashboards/`
+### 2. Create the two digest dashboards from `dashboards/`
 
-Paste Prompt 8 from `prompts.md`, attaching the three HTML files in
+Paste Prompt 8 from `prompts.md`, attaching the two HTML files in
 `dashboards/`. Each becomes one static artifact, using the HTML file
 as its source. The digests are for review, not for coverage:
 completion is tracked in the digest itself (see below), and

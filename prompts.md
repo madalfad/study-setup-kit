@@ -149,12 +149,11 @@ README.md; the "Rules" block at the end applies to all of them.
 
 ## Prompt 8 — Create the digest dashboards as static artifacts
 
-> Create my three digest dashboards as static artifacts, one artifact
+> Create my two digest dashboards as static artifacts, one artifact
 > per dashboard, using the attached HTML files in dashboards/ as the
 > source — upload each HTML file as its artifact's source and do not
 > rewrite the content:
 >
-> - im-digest-dashboard.html — Internal Medicine digest, 204 cards.
 > - peds-digest-dashboard.html — Pediatrics digest, 156 cards.
 > - psych-digest-dashboard.html — Psychiatry digest, Week 1 only,
 >   22 cards (a starter, not the full rotation).
